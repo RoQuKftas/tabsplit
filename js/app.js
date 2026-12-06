@@ -571,30 +571,52 @@
       hint.className = 'hint hint-bad';
       return;
     }
-    var found = D.resolveMint(value);
-    if (!found) {
-      hint.textContent = 'Not in our index. That usually means the token is new or has no listed market — worth a second look before anyone pays with it.';
+    var known = D.resolveMint(value);
+    hint.textContent = 'Looking this mint up on-chain…';
+    hint.className = 'hint';
+    var facts = await D.tokenFacts(value);
+
+    if (!known && !facts) {
+      hint.textContent = 'No market found for that address. That usually means the token is brand new, has no pool at all, or the address is wrong — worth a second look before anyone pays with it.';
       hint.className = 'hint hint-bad';
       return;
     }
-    state.customToken = Object.assign({}, found, { curated: false });
+
+    var base = known || {};
+    state.customToken = {
+      id: (base.id || facts.id || 'custom'),
+      symbol: (facts && facts.symbol) || base.symbol || 'TOKEN',
+      name: (facts && facts.name) || base.name || 'Solana token',
+      mint: value,
+      native: false,
+      priceUsd: (facts && facts.priceUsd) || base.priceUsd || null,
+      liquidityUsd: (facts && facts.liquidityUsd) || base.liquidityUsd || null,
+      volume24hUsd: (facts && facts.volume24hUsd) || base.volume24hUsd || null,
+      top10HolderPct: base.top10HolderPct || null,
+      holdersCount: base.holdersCount || null,
+      imageUrl: (facts && facts.imageUrl) || base.imageUrl || null,
+      curated: false,
+      live: !!(facts && facts.priceUsd)
+    };
     state.lockedRates = null;
-    render();
+
     if (state.customToken.priceUsd == null) {
-      hint.textContent = 'Found ' + found.symbol + '. Looking up its price…';
-      hint.className = 'hint';
       var live = await D.priceForMint(value);
       if (live) {
         state.customToken.priceUsd = live.priceUsd;
         state.customToken.change24h = live.change24h;
-        hint.textContent = 'Found ' + found.symbol + ' (' + found.name + '). No on-chain pool data in this build, so the cash-out check is skipped.';
-      } else {
-        hint.textContent = 'Found ' + found.symbol + ' but no price right now. It may be too small to price — treat that as a warning.';
       }
-      hint.className = 'hint';
-      render();
+    }
+    render();
+
+    var parts = [];
+    if (facts && facts.priceUsd) parts.push('live price from GeckoTerminal');
+    if (facts && facts.liquidityUsd) parts.push('pool depth $' + compactUsd(facts.liquidityUsd));
+    if (state.customToken.priceUsd == null) {
+      hint.textContent = 'Found ' + state.customToken.symbol + ', but there is no usable price right now — that is itself a warning.';
+      hint.className = 'hint hint-bad';
     } else {
-      hint.textContent = 'Using ' + found.symbol + ' (' + found.name + ').';
+      hint.textContent = 'Using ' + state.customToken.symbol + (parts.length ? ' (' + parts.join(' · ') + ')' : '') + '.';
       hint.className = 'hint';
     }
   }

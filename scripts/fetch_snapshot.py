@@ -202,7 +202,7 @@ def onchain_info(mint: str) -> dict:
     }
 
 
-def mints_index() -> dict:
+def mints_index(curated_mints: set[str], enrich: int = 0) -> dict:
     """address -> {id, symbol, name} for Solana tokens ranked by market cap."""
     index: dict[str, dict] = {}
     try:
@@ -237,6 +237,36 @@ def mints_index() -> dict:
         if not mint:
             continue
         index[mint] = {"id": coin_id, "symbol": row.get("symbol", "").upper(), "name": row.get("name", "")}
+
+    # The deepest pools for the best-known non-curated tokens, so "paste any address"
+    # still gets a cash-out check for the tokens people actually send.
+    done = 0
+    examined = 0
+    for mint in list(index):
+        if done >= enrich or examined >= enrich * 3:
+            break
+        if mint in curated_mints:
+            continue
+        examined += 1
+        pools = onchain_pools(mint)
+        if not pools:
+            continue
+        # A pool under $50k is not a place a friend's share can be cashed out; such tokens
+        # are still resolvable by address, just without pool facts. Spend the calls on
+        # tokens where the answer is meaningful.
+        if (pools.get("liquidityUsd") or 0) < 50_000:
+            continue
+        info = onchain_info(mint)
+        index[mint].update({
+            "liq": pools.get("liquidityUsd"),
+            "vol": pools.get("volume24hUsd"),
+            "top10": info.get("top10HolderPct"),
+            "holders": info.get("holdersCount"),
+            "img": info.get("imageUrl"),
+        })
+        done += 1
+        print(f"    enriched {index[mint]['symbol']:8s} liq ${pools.get('liquidityUsd')}")
+        time.sleep(1.0)
     return index
 
 
@@ -251,6 +281,7 @@ def main() -> int:
     rates = fiat_rates()
     print(f"    {len(rates)} currencies: {' '.join(list(rates)[:6])} …")
 
+    curated_mints: set[str] = {NATIVE_MINT}
     print("  curated tokens")
     ids = [c[0] for c in CURATED]
     market_rows = markets(ids)
@@ -288,10 +319,11 @@ def main() -> int:
             "spark7d": [round(float(p), 8) for p in spark[::4] if p],  # hourly -> every 4h
         })
         print(f"    {symbol:7s} ${tokens[-1]['priceUsd']}  liq ${tokens[-1]['liquidityUsd']}")
+        curated_mints.add(mint)
         time.sleep(1.2)
 
     print("  mints index")
-    index = mints_index()
+    index = mints_index(curated_mints, 0 if "--no-onchain-index" in sys.argv else 24)
     print(f"    {len(index)} mints")
 
     payload = {

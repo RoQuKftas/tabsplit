@@ -12,6 +12,9 @@
   'use strict';
 
   var PUBLIC = 'https://api.coingecko.com/api/v3';
+  // GeckoTerminal's public API needs no key and allows any origin, so a pasted mint gets
+  // live price and pool depth without the app holding a secret.
+  var GT = 'https://api.geckoterminal.com/api/v2';
   var SNAPSHOT_URL = 'js/data/snapshot.json';
 
   var state = {
@@ -160,6 +163,35 @@
     }
   }
 
+  /** Live price and pool depth for any Solana mint, straight from GeckoTerminal. */
+  async function tokenFacts(mint) {
+    var address = String(mint || '').trim();
+    if (!address) return null;
+    try {
+      var res = await fetch(GT + '/networks/solana/tokens/' + encodeURIComponent(address), {
+        headers: { accept: 'application/json' }
+      });
+      if (!res.ok) return null;
+      var payload = await res.json();
+      var a = (payload.data && payload.data.attributes) || {};
+      var price = Number(a.price_usd);
+      var liquidity = Number(a.total_reserve_in_usd);
+      var volume = Number(a.volume_usd && a.volume_usd.h24);
+      return {
+        source: 'geckoterminal',
+        name: a.name || null,
+        symbol: (a.symbol || '').toUpperCase() || null,
+        decimals: a.decimals,
+        imageUrl: a.image_url || null,
+        priceUsd: isFinite(price) && price > 0 ? price : null,
+        liquidityUsd: isFinite(liquidity) && liquidity > 0 ? liquidity : null,
+        volume24hUsd: isFinite(volume) ? volume : null
+      };
+    } catch (err) {
+      return null;
+    }
+  }
+
   global.TabSplitData = {
     load: load,
     state: state,             // read-only in practice
@@ -170,6 +202,7 @@
     fiatPerUsd: fiatPerUsd,
     currencies: currencies,
     refreshLive: refreshLive,
-    priceForMint: priceForMint
+    priceForMint: priceForMint,
+    tokenFacts: tokenFacts
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
