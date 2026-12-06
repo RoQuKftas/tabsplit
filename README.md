@@ -13,6 +13,11 @@ back into money.
 
 ![The split and the receipt](docs/screenshot-create.png)
 
+<p align="center">
+  <img src="docs/screenshot-pay.png" alt="A friend's payment page" width="49%" />
+  <img src="docs/screenshot-share.png" alt="One link and one QR per person" width="49%" />
+</p>
+
 ## Why it exists
 
 Settling a group expense in crypto fails in three places, and none of them is the payment
@@ -45,8 +50,6 @@ signature, and takes no fee.
 - **Did everyone pay?** Read-only RPC check of transfers that actually arrived at your
   address. It never guesses who sent them: the app says *"looks like Jiwon's share"* and
   you tap to mark it off.
-
-![A friend's payment page](docs/screenshot-pay.png)
 
 ## How it is built
 
@@ -103,13 +106,20 @@ Coingecko data is the product, not decoration. Two paths, deliberately separated
 | `/onchain/networks/solana/tokens/{mint}/pools` | deepest pool reserve & 24h volume, **on-chain** | liquidity, price impact, cash-out verdict |
 | `/onchain/networks/solana/tokens/{mint}/info` | decimals, holder count, top-10 concentration, GT score | token detail facts |
 
-**2. Run time — `js/data.js` (keyless public endpoint, one request)**
+The snapshot also carries pool depth and holder facts for the ~24 best-known *non-curated*
+Solana tokens, so most pasted mints get a real cash-out check from the first render.
 
-`/simple/price` for the curated ids plus the selected currency, every 90 seconds, so the
-number on screen is fresh while a tab is open. If Coingecko rate-limits the public endpoint,
-the app falls back to the snapshot and says so ("saved rates · 16:20") instead of inventing
-a price. A snapshot refresh job (`.github/workflows/refresh-data.yml`) runs every 30 minutes
-with the key in Actions secrets.
+**2. Run time — `js/data.js` (keyless public endpoints)**
+
+- `/simple/price` for the curated ids plus the selected currency, every 90 seconds, so the
+  number on screen is fresh while a tab is open.
+- GeckoTerminal's public API (`/networks/solana/tokens/{mint}`) when someone pastes a mint we
+  have no snapshot row for: price *and* total pool depth in one keyless request.
+
+If Coingecko rate-limits the public endpoint, the app falls back to the snapshot and says so
+("saved rates · 16:20") instead of inventing a price. A snapshot refresh job
+(`.github/workflows/refresh-data.yml`) runs every 30 minutes with the key in Actions secrets
+and commits the result.
 
 ## How Solana is used
 
@@ -120,29 +130,38 @@ with the key in Actions secrets.
   injected provider instead of pasting an address. TabSplit only reads the public key.
 - **On-chain data** — pool depth, holder concentration and the liquidity verdict are Solana
   on-chain facts, read through the Coingecko on-chain endpoints (GeckoTerminal).
-- **Read-only RPC** — `getSignaturesForAddress` + `getTransaction` against
-  `api.mainnet-beta.solana.com` to list transfers that arrived at the payee, including
-  parsed SPL token balance changes.
+- **Read-only RPC** — `getSignaturesForAddress` + `getTransaction` to list transfers that
+  arrived at the payee, including parsed SPL balance changes. Two public endpoints
+  (`solana-rpc.publicnode.com`, then `api.mainnet-beta.solana.com`) are tried in order,
+  because the official one blocks whole address ranges without warning. No key, no signer.
 
 ## Verify it
 
 ```bash
-python3 tests/run_engine_tests.py     # 589 checks
+python3 tests/run_engine_tests.py      # 595 checks, no network
+python3 tests/live_rpc_check.py        # the transfer reader against live mainnet transactions
 ```
 
 The suite loads `js/engine.js` and `js/solana.js` themselves into QuickJS and runs the
-table in `tests/cases.json` (69 named cases) plus 520 generated ones: every split adds up to
+table in `tests/cases.json` (75 named cases) plus 520 generated ones: every split adds up to
 exactly the typed total across 400 random totals/currencies/headcounts, token amounts are
 linear in the share, base58 addresses are validated byte-wise, and Solana Pay URIs are
-compared against the spec format. State that is easy to get wrong and easy to test:
+compared against the spec format. `live_rpc_check.py` then takes real transactions from a
+public RPC and shows the reader picking the credited amount out of them (it prints
+`received 0.00095504 SOL` for a real transfer, from the counterparty's side). Cases that are
+easy to get wrong and easy to test:
 
 - 100 USD split 3 ways → `33.34 / 33.33 / 33.33` (never 99.99)
 - 120,000 KRW split 4 ways → `30,000` each, no minor unit invented
 - ₩30,000 at 1 SOL = ₩77,630 → `0.3865 SOL`, rounded **up** so the payee is never short
 - 900,000 of a token with a $1,000 pool → judged "Hard to cash out" before anyone sends it
 
-UI checks were run on the deployed build: both views at desktop and 390 px width, console
-errors 0, all interactive elements keyboard reachable.
+UI checks on the deployed build: the create and pay views at 1440 and 390 px (via
+`tests/viewport.html`, which loads the app in fixed-width iframes so the real breakpoints are
+evaluated), the share dialog, a pasted mint, a live RPC payment check, and
+`window.__tabsplitErrors` at 0 page errors after the whole run. Two real defects were found
+and fixed this way: the pay page double-counted rent inside the network fee, and custom
+splits briefly rendered `-0.00`.
 
 ## Security notes
 
@@ -172,7 +191,8 @@ a new project written on 6 December 2026 for this track; it shares no code or co
 LiqRadar (a Solana liquidation calculator entered in the Trading track) or RightBin (a
 recycling classifier entered in Arbiter Hacks). One project, one track.
 
-Demo video: see `docs/DEMO.md` for the shot list and the recording used for submission.
+Demo video: the shot list and narration are in [`docs/DEMO.md`](docs/DEMO.md); the recorded
+link goes here once uploaded.
 
 ## Known limits
 
