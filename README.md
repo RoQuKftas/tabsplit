@@ -121,7 +121,9 @@ Solana tokens, so most pasted mints get a real cash-out check from the first ren
 If Coingecko rate-limits the public endpoint, the app falls back to the snapshot and says so
 ("saved rates · 16:20") instead of inventing a price. A snapshot refresh job
 (`.github/workflows/refresh-data.yml`) runs every 30 minutes with the key in Actions secrets
-and commits the result.
+and commits the result. The hackathon key expires on 31 December 2026: after that the job
+stops refreshing (and goes red in Actions) while the site keeps serving the last snapshot —
+replace `COINGECKO_API_KEY` to keep it current.
 
 ## How Solana is used
 
