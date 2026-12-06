@@ -403,7 +403,12 @@
       $('#token-detail').innerHTML = '';
       return;
     }
-    var firstAmount = shareAmounts()[0] || { shown: NaN, fiat: 0 };
+    var allAmounts = shareAmounts();
+    var firstAmount = allAmounts.length
+      ? allAmounts.reduce(function (best, row) {
+        return row.fiat > best.fiat ? row : best;
+      }, allAmounts[0])
+      : { shown: NaN, fiat: 0 };
     var shareFiat = shares().length ? shares()[0].fiat : 0;
     var amount = firstAmount.shown;
     var impact = token.liquidityUsd != null
@@ -1006,9 +1011,11 @@
 
     $('#mode-even').addEventListener('click', function () { state.mode = 'even'; render(); });
     $('#mode-custom').addEventListener('click', function () {
+      // Start from the even split so the first thing the user sees is their real shares,
+      // not a wall of zeroes.
+      var even = E.splitShares(E.parseAmount(state.totalRaw), state.people, state.currency);
+      state.customRaw = even.slice(0, -1).map(function (row) { return String(row.amount); });
       state.mode = 'custom';
-      var even = shares();
-      state.customRaw = even.slice(0, -1).map(function (row) { return String(row.fiat); });
       render();
     });
 
