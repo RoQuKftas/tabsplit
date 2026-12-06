@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the JS runtime used by the tests
+        run: pip install quickjs
+      - name: Split maths, formatting, address parsing, Solana Pay URIs
+        run: python3 tests/run_engine_tests.py
+      - name: The snapshot must parse and look sane
+        run: |
+          python3 - <<'PY'
+          import json
+          snap = json.load(open("js/data/snapshot.json"))
+          assert snap["meta"]["tokenCount"] >= 8, snap["meta"]
+          assert len(snap["fiat"]) >= 20, len(snap["fiat"])
+          assert snap["fiat"]["USD"] == 1.0
+          for token in snap["tokens"]:
+              assert token["priceUsd"] and token["priceUsd"] > 0, token["symbol"]
+              assert token["mint"], token["symbol"]
+          print("snapshot ok:", snap["meta"]["tokenCount"], "tokens,", len(snap["fiat"]), "currencies")
+          PY

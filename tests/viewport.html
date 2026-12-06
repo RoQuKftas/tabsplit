@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TabSplit — viewport check</title>
+<style>
+  body { margin: 0; background: #222; font: 13px system-ui, sans-serif; color: #ddd; }
+  .row { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
+  .frame { background: #111; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .frame h2 { margin: 0; padding: 8px 12px; font-size: 12px; font-weight: 500; color: #9aa; }
+  iframe { border: 0; display: block; background: #fff; }
+  .note { padding: 0 16px 16px; color: #888; max-width: 900px; }
+</style>
+</head>
+<body>
+<div class="row">
+  <div class="frame"><h2>390 × 844 — phone</h2><iframe src="../" width="390" height="844" title="phone"></iframe></div>
+  <div class="frame"><h2>768 × 900 — tablet</h2><iframe src="../" width="768" height="900" title="tablet"></iframe></div>
+  <div class="frame"><h2>1024 × 900 — small laptop</h2><iframe src="../" width="1024" height="900" title="laptop"></iframe></div>
+</div>
+<p class="note">
+  Media queries inside an iframe are evaluated against the iframe's own width, so this page
+  checks the real breakpoints of the deployed build without a device farm. Used for the
+  verification pass described in the README.
+</p>
+</body>
+</html>

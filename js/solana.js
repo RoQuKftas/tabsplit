@@ -34,7 +34,12 @@
         carry >>= 8;
       }
     }
-    for (var k = 0; k < str.length && str[k] === '1'; k++) bytes.push(0);
+    // The array is little-endian: drop the placeholder and any zero padding,
+    // then prepend one zero byte per leading '1' in the text.
+    while (bytes.length && bytes[bytes.length - 1] === 0) bytes.pop();
+    var leading = 0;
+    while (leading < str.length && str[leading] === '1') leading++;
+    for (var k = 0; k < leading; k++) bytes.push(0);
     return bytes.reverse();
   }
 

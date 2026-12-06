@@ -84,11 +84,43 @@
     return out;
   }
 
+  /** The amount each person is asked for: rounded up at display precision, so the
+   *  receipt, the link and the wallet all show the same number. */
+  function shareAmounts() {
+    var token = tokenOf();
+    return shares().map(function (row) {
+      var raw = amountFor(token, row.fiat);
+      var places = isFinite(raw) ? E.displayDecimals(raw) : 2;
+      var shown = isFinite(raw) ? E.roundTo(raw, places, 'up') : NaN;
+      return { fiat: row.fiat, raw: raw, shown: shown, places: places };
+    });
+  }
+
+  function altTokenFor(token) {
+    var preferred = token && token.symbol === 'SOL' ? 'usd-coin' : 'solana';
+    var alt = D.byId(preferred);
+    if (alt && alt !== token) return alt;
+    return D.tokens().filter(function (t) { return t !== token; })[0] || null;
+  }
+
   function peopleNames() {
     var list = names();
     var out = [];
     for (var i = 0; i < state.people; i++) out.push(list[i] || ('Friend ' + (i + 1)));
     return out;
+  }
+
+  /** Prices need more precision than money: ₩77,630, but also ₩0.0023 for a memecoin. */
+  function fiatPrice(value) {
+    if (!isFinite(value)) return '—';
+    var abs = Math.abs(value);
+    var places;
+    if (abs >= 10) places = E.minorDigits(state.currency);
+    else if (abs >= 1) places = Math.max(2, E.minorDigits(state.currency));
+    else if (abs >= 0.01) places = 4;
+    else if (abs >= 0.0001) places = 6;
+    else places = 8;
+    return E.formatFiat(value, state.currency, { places: places });
   }
 
   function symbolChar(code) {
@@ -248,21 +280,24 @@
 
     var rate = token && isFinite(token.priceUsd) && token.priceUsd > 0 ? token.priceUsd : null;
     $('#r-rate').textContent = rate
-      ? '1 ' + token.symbol + ' = ' + fiat(rate * fiatPerUsd(), E.minorDigits(state.currency) === 0 ? 0 : 2)
+      ? '1 ' + token.symbol + ' = ' + fiatPrice(rate * fiatPerUsd())
       : '—';
 
-    var amount = amountFor(token, each);
+    var amounts = shareAmounts();
+    var first = amounts[0] || { shown: NaN, fiat: NaN };
+    var alt = altTokenFor(token);
+    var altAmount = alt ? E.tokenAmount(first.fiat, fiatPerUsd(), alt.priceUsd) : NaN;
     var bigEl = $('#r-each');
-    bigEl.textContent = isFinite(amount) ? tokenText(token, amount) : '—';
-    $('#r-each-alt').textContent = isFinite(each)
-      ? fiat(each) + (state.people > 1 ? ' each' : '') + (token ? ' · ' + token.symbol : '')
+    bigEl.textContent = isFinite(first.shown) ? E.formatToken(first.shown, first.places) + ' ' + token.symbol : '—';
+    $('#r-each-alt').textContent = isFinite(first.fiat)
+      ? fiat(first.fiat) + (state.people > 1 ? ' each' : '') +
+        (alt && isFinite(altAmount) ? ' · or ' + tokenText(alt, altAmount) : '')
       : '';
 
-    var rows = list.map(function (row, i) {
-      var personAmount = amountFor(token, row.fiat);
+    var rows = amounts.map(function (row, i) {
       return '<li>' +
         '<span class="who">' + escapeHtml(peopleNames()[i]) + '</span>' +
-        '<span class="what">' + escapeHtml(isFinite(personAmount) ? tokenText(token, personAmount) : '—') + '</span>' +
+        '<span class="what">' + escapeHtml(isFinite(row.shown) ? E.formatToken(row.shown, row.places) + ' ' + token.symbol : '—') + '</span>' +
         '</li>';
     }).join('');
     $('#people-list').innerHTML = rows;
@@ -327,8 +362,9 @@
       $('#token-detail').innerHTML = '';
       return;
     }
+    var firstAmount = shareAmounts()[0] || { shown: NaN, fiat: 0 };
     var shareFiat = shares().length ? shares()[0].fiat : 0;
-    var amount = amountFor(token, shareFiat);
+    var amount = firstAmount.shown;
     var impact = token.liquidityUsd != null
       ? E.priceImpact(E.shareInUsd(shareFiat, fiatPerUsd()), token.liquidityUsd)
       : null;
@@ -352,7 +388,7 @@
         '<img class="detail-logo" alt="" src="' + escapeHtml(token.imageUrl || '') + '" onerror="this.style.visibility=\'hidden\'" />' +
         '<div class="detail-name"><strong>' + escapeHtml(token.name) + '</strong>' +
           '<span>' + escapeHtml(token.symbol) + ' · Solana</span></div>' +
-        '<div class="detail-price"><strong>' + (isFinite(token.priceUsd) ? fiat(token.priceUsd * fiatPerUsd(), 4) : '—') + '</strong>' +
+        '<div class="detail-price"><strong>' + (isFinite(token.priceUsd) ? fiatPrice(token.priceUsd * fiatPerUsd()) : '—') + '</strong>' +
           '<span class="chg ' + chgClass + '">' + escapeHtml(chgText) + '</span></div>' +
       '</div>' +
       (spark ? '<div class="detail-spark">' + spark + '<span class="spark-label">7 days</span></div>' : '') +
@@ -360,7 +396,7 @@
       (facts.length ? '<dl class="fact-grid">' + facts.map(function (row) {
         return '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>';
       }).join('') + '</dl>' : '') +
-      '<p class="detail-foot">A share of ' + escapeHtml(isFinite(amount) ? tokenText(token, amount) : '—') +
+      '<p class="detail-foot">A share of ' + escapeHtml(isFinite(amount) ? E.formatToken(amount, firstAmount.places) + ' ' + token.symbol : '—') +
         ' at today’s rate' + (isFinite(shareFiat) ? ' (' + escapeHtml(fiat(shareFiat)) + ')' : '') + '.' +
         (token.liquidityUsd != null ? ' On-chain data provided by GeckoTerminal.' : '') + '</p>';
   }
@@ -517,18 +553,21 @@
 
   // ---------------------------------------------------------------- payment requests
 
-  function payParams(person, shareFiat) {
+  function payParams(person, shareFiat, amount, places) {
     var token = tokenOf();
-    var amount = amountFor(token, shareFiat);
-    var places = E.displayDecimals(amount);
+    if (!isFinite(amount)) {
+      amount = amountFor(token, shareFiat);
+    }
+    if (!isFinite(places)) places = E.displayDecimals(amount);
     var params = new URLSearchParams();
     params.set('to', state.wallet);
     params.set('m', token.native ? 'native' : token.mint);
     params.set('s', token.symbol);
-    params.set('a', S.amountString(amount, Math.max(places, 6)));
+    params.set('a', S.amountString(amount, places));
     params.set('c', state.currency);
     params.set('f', String(Math.round(shareFiat * Math.pow(10, E.minorDigits(state.currency))) / Math.pow(10, E.minorDigits(state.currency))));
     params.set('n', person);
+    params.set('p', String(state.people));
     var label = ($('#label-input').value || '').trim();
     if (label) params.set('l', label.slice(0, 40));
     params.set('t', String(Date.now()));
@@ -540,11 +579,13 @@
   }
 
   function buildRequests() {
-    var list = shares();
     var namesList = peopleNames();
-    return list.map(function (row, i) {
-      var params = payParams(namesList[i], row.fiat);
-      return { name: namesList[i], fiat: row.fiat, url: payUrl(params), params: params };
+    return shareAmounts().map(function (row, i) {
+      var params = payParams(namesList[i], row.fiat, row.shown, row.places);
+      return {
+        name: namesList[i], fiat: row.fiat, amount: row.shown, places: row.places,
+        url: payUrl(params), params: params
+      };
     });
   }
 
@@ -555,10 +596,10 @@
     var token = tokenOf();
     var list = $('#share-list');
     list.innerHTML = requests.map(function (req) {
-      var amount = amountFor(token, req.fiat);
       return '<li>' +
         '<div class="share-who"><strong>' + escapeHtml(req.name) + '</strong>' +
-          '<span>' + escapeHtml(fiat(req.fiat)) + ' · ' + escapeHtml(isFinite(amount) ? tokenText(token, amount) : '—') + '</span></div>' +
+          '<span>' + escapeHtml(fiat(req.fiat)) + ' · ' +
+          escapeHtml(isFinite(req.amount) ? E.formatToken(req.amount, req.places) + ' ' + token.symbol : '—') + '</span></div>' +
         '<div class="share-actions">' +
           '<button type="button" class="mini-btn" data-copy="' + escapeHtml(req.url) + '">Copy link</button>' +
           '<button type="button" class="mini-btn" data-qr="' + escapeHtml(req.url) + '" data-who="' + escapeHtml(req.name) + '">QR</button>' +
@@ -595,8 +636,8 @@
     var lines = [];
     lines.push((label ? label : 'The bill') + ' — ' + fiat(E.parseAmount(state.totalRaw) || 0) + ', split ' + state.people + ' ways.');
     requests.forEach(function (req) {
-      var amount = amountFor(token, req.fiat);
-      lines.push(req.name + ': ' + fiat(req.fiat) + ' (' + (isFinite(amount) ? tokenText(token, amount) : '—') + ')');
+      lines.push(req.name + ': ' + fiat(req.fiat) + ' (' +
+        (isFinite(req.amount) ? E.formatToken(req.amount, req.places) + ' ' + token.symbol : '—') + ')');
       lines.push(req.url);
     });
     lines.push('');
@@ -622,7 +663,8 @@
       amount: amount,
       currency: (params.get('c') || 'USD').toUpperCase(),
       fiatShare: Number(params.get('f') || NaN),
-      name: params.get('n') || 'Your share',
+      name: params.get('n') || 'there',
+      people: Number(params.get('p') || 0),
       label: params.get('l') || '',
       createdAt: Number(params.get('t') || 0)
     };
@@ -655,28 +697,32 @@
     var currency = currencyOk ? pay.currency : 'USD';
     var perUsd = D.fiatPerUsd(currency) || 1;
 
-    $('#pay-kicker').textContent = pay.label ? pay.label : 'Payment request';
-    $('#pay-title').textContent = pay.name + ' owes ' + (isFinite(pay.fiatShare) ? E.formatFiat(pay.fiatShare, currency) : '—');
-    $('#pay-sub').textContent = pay.createdAt
-      ? 'Created ' + timeAgo(new Date(pay.createdAt)) + ' · pay in one tap below'
-      : 'Pay in one tap below';
-
-    var displayAmount = state.pay.tokenChoice && state.pay.tokenAmounts
-      ? state.pay.tokenAmounts[state.pay.tokenChoice]
-      : pay.amount;
     var displayToken = state.pay.tokenChoiceToken || token;
+    var displayAmount = state.pay.tokenChoiceAmount != null ? state.pay.tokenChoiceAmount : pay.amount;
+    var places = E.displayDecimals(displayAmount);
+
+    $('#pay-kicker').textContent = pay.label || 'Payment request';
+    $('#pay-title').textContent = 'Hi ' + pay.name + ' — your share';
+    $('#pay-sub').textContent = 'Split ' + (pay.people || '') + (pay.people ? ' ways · ' : '') +
+      (pay.createdAt ? 'created ' + timeAgo(new Date(pay.createdAt)) : 'ready to pay');
 
     $('#pay-fiat').textContent = isFinite(pay.fiatShare) ? E.formatFiat(pay.fiatShare, currency) : '';
-    $('#pay-token').textContent = E.formatToken(displayAmount, null, 'up') + ' ' + displayToken.symbol;
+    $('#pay-token').textContent = E.formatToken(displayAmount, places) + ' ' + displayToken.symbol;
+    $('#pay-rate').textContent = isFinite(displayToken.priceUsd)
+      ? '1 ' + displayToken.symbol + ' = ' + fiatIn(displayToken.priceUsd * perUsd, currency) + ' · Data provided by Coingecko'
+      : '';
 
-    var sparkToken = D.byId(displayToken.id || 'solana') || displayToken;
-    $('#pay-spark').innerHTML = sparkToken && sparkToken.spark7d ? sparkSvg(sparkToken.spark7d, (sparkToken.change24h || 0) >= 0 ? 'up' : 'down') : '';
+    var sparkToken = D.byId(displayToken.id) || displayToken;
+    $('#pay-spark').innerHTML = sparkToken && sparkToken.spark7d
+      ? sparkSvg(sparkToken.spark7d, (sparkToken.change24h || 0) >= 0 ? 'up' : 'down')
+      : '';
 
-    // Token choices: pay with anything close to the locked value.
     var choices = D.tokens().filter(function (t) { return isFinite(t.priceUsd) && t.priceUsd > 0; });
-    var chosen = state.pay.tokenChoice || token.symbol;
+    var chosen = displayToken.symbol;
     $('#pay-tokens').innerHTML = choices.map(function (t) {
-      var value = isFinite(pay.fiatShare) ? E.tokenAmount(pay.fiatShare, perUsd, t.priceUsd) : NaN;
+      var value = t.symbol === token.symbol
+        ? pay.amount
+        : E.tokenAmount(pay.fiatShare, perUsd, t.priceUsd);
       return '<button type="button" class="pay-chip' + (t.symbol === chosen ? ' is-on' : '') + '" data-pay-token="' + escapeHtml(t.id) + '">' +
         '<img alt="" src="' + escapeHtml(t.imageUrl || '') + '" onerror="this.style.visibility=\'hidden\'" />' +
         '<span>' + escapeHtml(t.symbol) + '</span>' +
@@ -689,7 +735,7 @@
       uri = S.payUri({
         recipient: pay.to,
         amount: displayAmount,
-        places: E.displayDecimals(displayAmount) + 2,
+        places: Math.max(places, 6),
         mint: displayToken.native ? null : displayToken.mint,
         native: !!displayToken.native,
         label: 'TabSplit',
@@ -700,37 +746,46 @@
       uri = '';
     }
     $('#pay-open').href = uri ? S.phantomLink(uri) : '#';
-    $('#pay-open').textContent = 'Open in wallet';
     $('#pay-qr-box').innerHTML = uri ? S.qrSvg(uri) : '<p class="muted">QR unavailable</p>';
     state.pay.uri = uri;
 
+    var solToken = D.byId('solana') || {};
     var cost = E.payerCost({
-      solPriceUsd: (D.byId('solana') || {}).priceUsd,
+      solPriceUsd: solToken.priceUsd,
       fiatPerUsd: perUsd,
       needsTokenAccount: !displayToken.native
     });
-    $('#pay-fees').innerHTML =
-      '<div><span>Network fee</span><strong>' + (isFinite(cost.fiat) ? E.formatFiat(cost.fiat, currency, { places: 2 }) : '—') + '</strong></div>' +
-      (displayToken.native ? '' : '<div><span>First-time ' + escapeHtml(displayToken.symbol) + ' account (rent, stays yours)</span><strong>' +
-        (isFinite(cost.fiat) ? E.formatFiat(cost.rentSol * (D.byId('solana') || {}).priceUsd * perUsd, currency, { places: 2 }) : '—') + '</strong></div>');
+    var rows = ['<div><span>Network fee</span><strong>' +
+      (isFinite(cost.fiat) ? E.formatFiat(cost.fiat, currency, { places: 2 }) : '—') + '</strong></div>'];
+    if (!displayToken.native) {
+      rows.push('<div><span>First ' + escapeHtml(displayToken.symbol) + ' account (rent, stays in your wallet)</span><strong>' +
+        (isFinite(cost.rentSol * solToken.priceUsd * perUsd)
+          ? E.formatFiat(cost.rentSol * solToken.priceUsd * perUsd, currency, { places: 2 })
+          : '—') + '</strong></div>');
+    }
+    $('#pay-fees').innerHTML = rows.join('');
 
     $('#pay-recipient').textContent = E.shortAddress(pay.to, 6, 6);
     $('#pay-stamp').textContent = pay.createdAt ? 'Amount fixed ' + clock(new Date(pay.createdAt)) : '';
 
     $$('[data-pay-token]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var id = btn.getAttribute('data-pay-token');
-        var t = D.byId(id);
+        var t = D.byId(btn.getAttribute('data-pay-token'));
         if (!t) return;
-        state.pay.tokenChoice = t.symbol;
         state.pay.tokenChoiceToken = t;
-        state.pay.tokenAmounts = {};
-        D.tokens().forEach(function (row) {
-          state.pay.tokenAmounts[row.symbol] = E.tokenAmount(pay.fiatShare, perUsd, row.priceUsd);
-        });
+        state.pay.tokenChoiceAmount = t.symbol === token.symbol
+          ? pay.amount
+          : E.tokenAmount(pay.fiatShare, perUsd, t.priceUsd);
         renderPay();
       });
     });
+  }
+
+  function fiatIn(value, code) {
+    if (!isFinite(value)) return '—';
+    var abs = Math.abs(value);
+    var places = abs >= 10 ? E.minorDigits(code) : abs >= 1 ? Math.max(2, E.minorDigits(code)) : abs >= 0.01 ? 4 : 6;
+    return E.formatFiat(value, code, { places: places });
   }
 
   // ---------------------------------------------------------------- helpers
@@ -969,12 +1024,14 @@
   }
 
   function route() {
+    var dialog = $('#share-dialog');
+    if (dialog && dialog.open) dialog.close();
     var pay = parseHash();
     if (pay) {
       state.route = 'pay';
       state.pay = pay;
       renderPay();
-      document.title = pay.name + ' owes ' + (isFinite(pay.fiatShare) ? E.formatFiat(pay.fiatShare, pay.currency) : '') + ' · TabSplit';
+      document.title = 'Your share — ' + (isFinite(pay.fiatShare) ? E.formatFiat(pay.fiatShare, pay.currency) : 'TabSplit');
       window.scrollTo(0, 0);
       // Fresh prices on the pay page too, then re-render the alternatives.
       D.refreshLive('USD', []).then(function () { if (state.pay) renderPay(); });

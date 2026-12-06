@@ -642,11 +642,11 @@ textarea { resize: vertical; font-size: 13px; font-family: var(--mono); }
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
-.pay-spark { margin-top: 4px; }
+.pay-rate { margin: 6px 0 0; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.pay-spark { margin-top: 6px; }
 .pay-spark .spark { width: 160px; height: 36px; }
 
-.pay-tokens { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0 6px; scrollbar-width: none; }
-.pay-tokens::-webkit-scrollbar { display: none; }
+.pay-tokens { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 6px; }
 .pay-chip {
   flex: 0 0 auto;
   display: inline-flex;

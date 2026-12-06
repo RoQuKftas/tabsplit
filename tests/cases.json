@@ -1,0 +1,377 @@
+{
+ "cases": [
+  {
+   "name": "parse: grouped thousands",
+   "expr": "TabSplitEngine.parseAmount(\"120,000\")",
+   "expect": 120000
+  },
+  {
+   "name": "parse: spaces",
+   "expr": "TabSplitEngine.parseAmount(\" 1 200 \")",
+   "expect": 1200
+  },
+  {
+   "name": "parse: decimal point",
+   "expr": "TabSplitEngine.parseAmount(\"120000.50\")",
+   "expect": 120000.5
+  },
+  {
+   "name": "parse: empty is NaN",
+   "expr": "isNaN(TabSplitEngine.parseAmount(\"\"))",
+   "expect": true
+  },
+  {
+   "name": "parse: dot only is NaN",
+   "expr": "isNaN(TabSplitEngine.parseAmount(\".\"))",
+   "expect": true
+  },
+  {
+   "name": "parse: letters are NaN",
+   "expr": "isNaN(TabSplitEngine.parseAmount(\"12a\"))",
+   "expect": true
+  },
+  {
+   "name": "parse: number passthrough",
+   "expr": "TabSplitEngine.parseAmount(42)",
+   "expect": 42
+  },
+  {
+   "name": "currency: KRW has no minor unit",
+   "expr": "TabSplitEngine.minorDigits(\"KRW\")",
+   "expect": 0
+  },
+  {
+   "name": "currency: JPY has no minor unit",
+   "expr": "TabSplitEngine.minorDigits(\"JPY\")",
+   "expect": 0
+  },
+  {
+   "name": "currency: USD has cents",
+   "expr": "TabSplitEngine.minorDigits(\"USD\")",
+   "expect": 2
+  },
+  {
+   "name": "currency: lowercase accepted",
+   "expr": "TabSplitEngine.minorDigits(\"eur\")",
+   "expect": 2
+  },
+  {
+   "name": "split: 120000 KRW / 4",
+   "expr": "TabSplitEngine.splitShares(120000,4,\"KRW\").map(function(r){return r.amount})",
+   "expect": [
+    30000,
+    30000,
+    30000,
+    30000
+   ]
+  },
+  {
+   "name": "split: 100 USD / 3 keeps every cent",
+   "expr": "TabSplitEngine.splitShares(100,3,\"USD\").map(function(r){return r.amount})",
+   "expect": [
+    33.34,
+    33.33,
+    33.33
+   ]
+  },
+  {
+   "name": "split: 10 USD / 3",
+   "expr": "TabSplitEngine.splitShares(10,3,\"USD\").map(function(r){return r.amount})",
+   "expect": [
+    3.34,
+    3.33,
+    3.33
+   ]
+  },
+  {
+   "name": "split: one person takes it all",
+   "expr": "TabSplitEngine.splitShares(77.77,1,\"USD\").map(function(r){return r.amount})",
+   "expect": [
+    77.77
+   ]
+  },
+  {
+   "name": "split: zero total",
+   "expr": "TabSplitEngine.splitShares(0,4,\"USD\").map(function(r){return r.amount})",
+   "expect": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "split: 20 people",
+   "expr": "TabSplitEngine.splitShares(20,20,\"USD\").map(function(r){return r.minor}).reduce(function(a,b){return a+b},0)",
+   "expect": 2000
+  },
+  {
+   "name": "remainder: custom split",
+   "expr": "TabSplitEngine.remainder(100,60,\"USD\").amount",
+   "expect": 40
+  },
+  {
+   "name": "remainder: over-assigned goes negative",
+   "expr": "TabSplitEngine.remainder(100,110,\"USD\").amount",
+   "expect": -10
+  },
+  {
+   "name": "usd: share / rate",
+   "expr": "TabSplitEngine.shareInUsd(30000,1317.74)",
+   "expect": 22.76625130905945
+  },
+  {
+   "name": "token: share of a token",
+   "expr": "TabSplitEngine.tokenAmount(30000,1317.74,58.83)",
+   "expect": 0.3869837040465655
+  },
+  {
+   "name": "token: unusable price is NaN",
+   "expr": "isNaN(TabSplitEngine.tokenAmount(30000,1317.74,0))",
+   "expect": true
+  },
+  {
+   "name": "token: unusable rate is NaN",
+   "expr": "isNaN(TabSplitEngine.tokenAmount(30000,0,58.83))",
+   "expect": true
+  },
+  {
+   "name": "digits: 30 -> 2",
+   "expr": "TabSplitEngine.displayDecimals(30)",
+   "expect": 2
+  },
+  {
+   "name": "digits: 0.1713 -> 4",
+   "expr": "TabSplitEngine.displayDecimals(0.1713)",
+   "expect": 4
+  },
+  {
+   "name": "digits: 154.1 -> 1",
+   "expr": "TabSplitEngine.displayDecimals(154.1)",
+   "expect": 1
+  },
+  {
+   "name": "digits: 170454545 -> 0",
+   "expr": "TabSplitEngine.displayDecimals(170454545)",
+   "expect": 0
+  },
+  {
+   "name": "digits: 1 -> 3",
+   "expr": "TabSplitEngine.displayDecimals(1)",
+   "expect": 3
+  },
+  {
+   "name": "digits: 0 -> 2",
+   "expr": "TabSplitEngine.displayDecimals(0)",
+   "expect": 2
+  },
+  {
+   "name": "round: up to 4 places",
+   "expr": "TabSplitEngine.roundTo(0.386449,4,\"up\")",
+   "expect": 0.3865
+  },
+  {
+   "name": "round: nearest to 4 places",
+   "expr": "TabSplitEngine.roundTo(0.386449,4,\"round\")",
+   "expect": 0.3864
+  },
+  {
+   "name": "round: down",
+   "expr": "TabSplitEngine.roundTo(0.386499,4,\"down\")",
+   "expect": 0.3864
+  },
+  {
+   "name": "round: no float noise upward",
+   "expr": "TabSplitEngine.roundTo(0.1+0.2,2,\"up\")",
+   "expect": 0.3
+  },
+  {
+   "name": "format token: rounded up",
+   "expr": "TabSplitEngine.formatToken(0.386449,4,\"up\")",
+   "expect": "0.3865"
+  },
+  {
+   "name": "format token: grouped",
+   "expr": "TabSplitEngine.formatToken(12857608,0)",
+   "expect": "12,857,608"
+  },
+  {
+   "name": "format fiat: KRW",
+   "expr": "TabSplitEngine.formatFiat(30000,\"KRW\")",
+   "expect": "₩30,000"
+  },
+  {
+   "name": "format fiat: USD",
+   "expr": "TabSplitEngine.formatFiat(33.34,\"USD\")",
+   "expect": "$33.34"
+  },
+  {
+   "name": "format pct: signed",
+   "expr": "TabSplitEngine.pct(2.14)",
+   "expect": "+2.1%"
+  },
+  {
+   "name": "format pct: negative",
+   "expr": "TabSplitEngine.pct(-1.05)",
+   "expect": "-1.1%"
+  },
+  {
+   "name": "impact: small share, deep pool",
+   "expr": "TabSplitEngine.priceImpact(7.5,1000000)",
+   "expect": 1.499977500337495e-05
+  },
+  {
+   "name": "impact: zero amount",
+   "expr": "TabSplitEngine.priceImpact(0,1000)",
+   "expect": 0
+  },
+  {
+   "name": "impact: no pool data",
+   "expr": "TabSplitEngine.priceImpact(10,null)",
+   "expect": null
+  },
+  {
+   "name": "impact: share bigger than the pool",
+   "expr": "TabSplitEngine.priceImpact(900000,1000) > 0.99",
+   "expect": true
+  },
+  {
+   "name": "verdict: deep pool",
+   "expr": "TabSplitEngine.verdict(0.0005).level",
+   "expect": "good"
+  },
+  {
+   "name": "verdict: modest pool",
+   "expr": "TabSplitEngine.verdict(0.02).level",
+   "expect": "watch"
+  },
+  {
+   "name": "verdict: thin pool",
+   "expr": "TabSplitEngine.verdict(0.05).level",
+   "expect": "warn"
+  },
+  {
+   "name": "verdict: unsafe pool",
+   "expr": "TabSplitEngine.verdict(0.2).level",
+   "expect": "bad"
+  },
+  {
+   "name": "verdict: unknown",
+   "expr": "TabSplitEngine.verdict(null).level",
+   "expect": "unknown"
+  },
+  {
+   "name": "payer cost: SOL transfer",
+   "expr": "TabSplitEngine.payerCost({solPriceUsd:58.83,fiatPerUsd:1317.74,needsTokenAccount:false}).sol",
+   "expect": 1e-05
+  },
+  {
+   "name": "payer cost: first token account",
+   "expr": "TabSplitEngine.payerCost({solPriceUsd:58.83,fiatPerUsd:1317.74,needsTokenAccount:true}).sol",
+   "expect": 0.00204928
+  },
+  {
+   "name": "payer cost: in local money",
+   "expr": "TabSplitEngine.payerCost({solPriceUsd:58.83,fiatPerUsd:1317.74,needsTokenAccount:false}).fiat",
+   "expect": 0.775226442
+  },
+  {
+   "name": "drift: +2%",
+   "expr": "TabSplitEngine.drift(100,102)",
+   "expect": 0.02
+  },
+  {
+   "name": "drift: missing price",
+   "expr": "TabSplitEngine.drift(null,102)",
+   "expect": null
+  },
+  {
+   "name": "short address",
+   "expr": "TabSplitEngine.shortAddress(\"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM\")",
+   "expect": "9WzD…AWWM"
+  },
+  {
+   "name": "address: wrapped SOL mint",
+   "expr": "TabSplitSolana.isAddress(\"So11111111111111111111111111111111111111112\")",
+   "expect": true
+  },
+  {
+   "name": "address: system program",
+   "expr": "TabSplitSolana.isAddress(\"11111111111111111111111111111111\")",
+   "expect": true
+  },
+  {
+   "name": "address: too short",
+   "expr": "TabSplitSolana.isAddress(\"9WzDXwBbmkg8ZTbNMqUxvQRAyrZz\")",
+   "expect": false
+  },
+  {
+   "name": "address: base58 excludes 0/O/I/l",
+   "expr": "TabSplitSolana.isAddress(\"0OIl11111111111111111111111111111111\")",
+   "expect": false
+  },
+  {
+   "name": "address: empty",
+   "expr": "TabSplitSolana.isAddress(\"\")",
+   "expect": false
+  },
+  {
+   "name": "solana pay: native amount string",
+   "expr": "TabSplitSolana.amountString(0.386449,4)",
+   "expect": "0.3864"
+  },
+  {
+   "name": "solana pay: no trailing zeros",
+   "expr": "TabSplitSolana.amountString(30.00,2)",
+   "expect": "30"
+  },
+  {
+   "name": "solana pay: zero",
+   "expr": "TabSplitSolana.amountString(0,9)",
+   "expect": "0"
+  },
+  {
+   "name": "solana pay: uri for SOL",
+   "expr": "TabSplitSolana.payUri({recipient:\"So11111111111111111111111111111111111111112\",amount:0.3865,places:4,native:true,label:\"TabSplit\",message:\"Dinner\",memo:\"TabSplit\"})",
+   "expect": "solana:So11111111111111111111111111111111111111112?amount=0.3865&label=TabSplit&message=Dinner&memo=TabSplit"
+  },
+  {
+   "name": "solana pay: uri carries the mint",
+   "expr": "TabSplitSolana.payUri({recipient:\"So11111111111111111111111111111111111111112\",amount:22.77,places:2,native:false,mint:\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\"})",
+   "expect": "solana:So11111111111111111111111111111111111111112?amount=22.77&spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+  },
+  {
+   "name": "solana pay: bad recipient throws",
+   "expr": "(function(){try{TabSplitSolana.payUri({recipient:\"nope\",amount:1});return \"no-throw\";}catch(e){return \"threw\";}})()",
+   "expect": "threw"
+  },
+  {
+   "name": "rpc: native SOL received",
+   "expr": "TabSplitSolana.readTransfer({meta:{preBalances:[1000,500],postBalances:[1000,2505000]},transaction:{message:{accountKeys:[\"AAAA\",\"BBBB\"]}}},\"BBBB\")",
+   "expect": {
+    "mint": "native",
+    "amount": 0.0025045,
+    "symbol": "SOL"
+   }
+  },
+  {
+   "name": "rpc: SPL received",
+   "expr": "TabSplitSolana.readTransfer({meta:{preTokenBalances:[],postTokenBalances:[{owner:\"BBBB\",mint:\"MINT\",uiTokenAmount:{uiAmount:22.77,symbol:\"USDC\"}}]},transaction:{message:{accountKeys:[\"AAAA\",\"BBBB\"]}}},\"BBBB\")",
+   "expect": {
+    "mint": "MINT",
+    "amount": 22.77,
+    "symbol": "USDC"
+   }
+  },
+  {
+   "name": "rpc: outgoing ignored",
+   "expr": "TabSplitSolana.readTransfer({meta:{preBalances:[1000,5000],postBalances:[1000,500]},transaction:{message:{accountKeys:[\"AAAA\",\"BBBB\"]}}},\"BBBB\")",
+   "expect": null
+  },
+  {
+   "name": "rpc: unrelated owner ignored",
+   "expr": "TabSplitSolana.readTransfer({meta:{preTokenBalances:[],postTokenBalances:[{owner:\"CCCC\",mint:\"MINT\",uiTokenAmount:{uiAmount:5}}]},transaction:{message:{accountKeys:[\"AAAA\",\"BBBB\"]}}},\"BBBB\")",
+   "expect": null
+  }
+ ]
+}

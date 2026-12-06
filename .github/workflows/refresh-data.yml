@@ -1,0 +1,44 @@
+name: Refresh rates
+
+# Keeps js/data/snapshot.json current without ever putting the API key in the browser:
+# the key lives only in this repository's Actions secrets, the job reads it, and the page
+# loads the resulting JSON from the same origin as everything else.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-rates
+  cancel-in-progress: true
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch the Coingecko snapshot
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+        run: python3 scripts/fetch_snapshot.py
+
+      - name: Commit if anything moved
+        run: |
+          git config user.name "tabsplit-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add js/data/snapshot.json
+          if git diff --cached --quiet; then
+            echo "snapshot unchanged"
+          else
+            git commit -m "chore(data): refresh Coingecko snapshot"
+            git push
+          fi

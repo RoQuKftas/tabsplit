@@ -105,6 +105,20 @@
     return rounded / step;
   }
 
+  /** "12857608" -> "12,857,608" for runtimes without Intl (the QuickJS test runner). */
+  function groupDigits(text) {
+    var parts = String(text).split('.');
+    var whole = parts[0];
+    var sign = '';
+    if (whole.charAt(0) === '-') { sign = '-'; whole = whole.slice(1); }
+    var out = '';
+    for (var i = 0; i < whole.length; i++) {
+      if (i > 0 && (whole.length - i) % 3 === 0) out += ',';
+      out += whole.charAt(i);
+    }
+    return sign + out + (parts.length > 1 ? '.' + parts[1] : '');
+  }
+
   function formatNumber(value, places) {
     if (!isFinite(value)) return '—';
     if (typeof Intl !== 'undefined' && Intl.NumberFormat) {
@@ -115,7 +129,7 @@
         }).format(value);
       } catch (err) { /* fall through */ }
     }
-    return value.toFixed(places);
+    return groupDigits(value.toFixed(places));
   }
 
   function formatToken(value, places, mode) {

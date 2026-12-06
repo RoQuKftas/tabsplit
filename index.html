@@ -13,6 +13,17 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="stylesheet" href="css/style.css" />
+<script>
+  /* Records page errors into a visible place for the verification run, so a broken build
+     is a fact rather than a guess from a console nobody kept. */
+  window.__tabsplitErrors = [];
+  window.addEventListener('error', function (event) {
+    window.__tabsplitErrors.push('error: ' + (event.message || 'unknown'));
+  });
+  window.addEventListener('unhandledrejection', function (event) {
+    window.__tabsplitErrors.push('unhandled: ' + String(event.reason && event.reason.message || event.reason));
+  });
+</script>
 </head>
 <body>
 <a class="skip" href="#bill">Skip to the bill</a>
@@ -237,13 +248,14 @@
 <main id="pay-view" hidden>
   <section class="pay-wrap">
     <div class="pay-card" id="pay-card">
-      <p class="pay-kicker" id="pay-kicker">Your share</p>
+      <p class="pay-kicker" id="pay-kicker">Payment request</p>
       <h1 class="pay-title" id="pay-title">—</h1>
       <p class="pay-sub" id="pay-sub"></p>
 
       <div class="pay-amount-block">
         <p class="pay-fiat" id="pay-fiat">—</p>
         <p class="pay-token" id="pay-token">—</p>
+        <p class="pay-rate" id="pay-rate"></p>
         <div class="pay-spark" id="pay-spark" aria-hidden="true"></div>
       </div>
 
