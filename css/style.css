@@ -172,7 +172,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 64px
 
 .col-receipt { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 12px; }
 
-@media (max-width: 1040px) {
+@media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .col-receipt { position: static; }
 }
@@ -534,7 +534,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .mini-bar {
   display: none;
 }
-@media (max-width: 1040px) {
+@media (max-width: 900px) {
   .mini-bar {
     position: fixed;
     left: 12px;
@@ -760,5 +760,6 @@ textarea { resize: vertical; font-size: 13px; font-family: var(--mono); }
   .receipt { padding: 18px 18px 16px; }
   .perf { margin-left: -18px; margin-right: -18px; }
   .receipt-actions { grid-template-columns: 1fr; }
+  .ghost-btn { min-height: 40px; padding: 8px 14px; }
   .pay-qr { flex-direction: column; align-items: flex-start; }
 }

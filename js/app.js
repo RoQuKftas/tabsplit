@@ -32,8 +32,6 @@
     pay: null
   };
 
-  var DEMO_ADDRESS = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';
-
   // ---------------------------------------------------------------- formatting
 
   function fiat(value, places) {
@@ -196,6 +194,9 @@
     var select = $('#currency-select');
     if (select.value !== state.currency) select.value = state.currency;
     $('#people-count').textContent = String(state.people);
+    $('#total-hint').textContent = E.minorDigits(state.currency) === 0
+      ? 'Tap the field and type — ' + state.currency + ' has no decimals.'
+      : 'Tap the field and type — cents are fine.';
     var namesInput = $('#names-input');
     if (document.activeElement !== namesInput) namesInput.value = state.namesRaw;
     $('#people-minus').disabled = state.people <= 1;
@@ -452,7 +453,7 @@
     });
     var sample = $('#wallet-sample');
     if (sample) sample.addEventListener('click', function () {
-      state.wallet = DEMO_ADDRESS.indexOf('9WzD') === 0 ? randomAddress() : DEMO_ADDRESS;
+      state.wallet = randomAddress();
       state.walletSource = 'sample';
       render();
     });
@@ -518,6 +519,13 @@
       if (Math.abs(row.amount - expected) / expected < 0.02) return names[i];
     }
     return null;
+  }
+
+  var paymentsTimer = null;
+  function schedulePayments(delay) {
+    if (paymentsTimer) clearTimeout(paymentsTimer);
+    if (!S.isAddress(state.wallet) || state.walletSource === 'sample') return;
+    paymentsTimer = setTimeout(loadPayments, delay);
   }
 
   async function loadPayments() {
@@ -973,6 +981,7 @@
       renderWallet();
       renderReceipt();
       renderPayments();
+      schedulePayments(900);
     });
     $('#wallet-connect').addEventListener('click', async function () {
       var btn = $('#wallet-connect');
