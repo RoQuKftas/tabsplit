@@ -1,0 +1,12 @@
+{
+  "name": "TabSplit",
+  "short_name": "TabSplit",
+  "description": "Split the bill and get paid in USDC, SOL or any Solana token.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e8",
+  "theme_color": "#f6f1e8",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

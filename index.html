@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TabSplit — split the bill, get paid in SOL</title>
+<meta name="description" content="Type the bill once. TabSplit turns everyone's share into the exact amount of USDC, SOL or any Solana token, checks the token can actually be cashed out, and sends each friend a link they can pay from in one tap." />
+<meta name="theme-color" content="#F7F3EC" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
+<meta property="og:title" content="TabSplit — split the bill, get paid in SOL" />
+<meta property="og:description" content="Everyone's share, in their money and in the exact token amount. One link per friend, payable from any Solana wallet." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<a class="skip" href="#bill">Skip to the bill</a>
+
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="TabSplit home">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <defs>
+        <linearGradient id="mark-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#9945FF" />
+          <stop offset="1" stop-color="#14F195" />
+        </linearGradient>
+      </defs>
+      <rect x="3.5" y="3.5" width="25" height="25" rx="7" fill="url(#mark-grad)" />
+      <path d="M11 11h10M16 11v11" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+    </svg>
+    <span class="brand-name">TabSplit</span>
+  </a>
+  <nav class="topnav" aria-label="About">
+    <a href="#how">How it works</a>
+    <a href="https://github.com/RoQuKftas/tabsplit" target="_blank" rel="noopener">Code</a>
+    <span class="net-chip" id="net-chip" hidden>
+      <span class="dot" aria-hidden="true"></span><span id="net-chip-text">Live rates</span>
+    </span>
+  </nav>
+</header>
+
+<main id="create-view">
+  <section class="intro">
+    <h1>Split the bill.<br /><em>Get paid in SOL.</em></h1>
+    <p class="lede">
+      Type the bill once. Everyone gets their share in their own money <em>and</em> the exact
+      amount of the token to send — checked against the live market, so nobody has to
+      understand a chart.
+    </p>
+    <div class="intro-badges">
+      <span>No account</span><span>Any Solana wallet</span><span>No API key in your browser</span>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div class="col-form">
+
+      <!-- 1. The bill -->
+      <section class="card" id="bill" aria-labelledby="bill-h">
+        <div class="card-head">
+          <h2 id="bill-h"><span class="step">1</span> The bill</h2>
+          <button class="ghost-btn" type="button" id="example-btn">Use an example</button>
+        </div>
+
+        <div class="field-row">
+          <label class="field grow">
+            <span class="label">What was it for?</span>
+            <input id="label-input" type="text" maxlength="48" placeholder="Dinner at Gino's" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span class="label">Currency</span>
+            <select id="currency-select" aria-label="Bill currency"></select>
+          </label>
+        </div>
+
+        <label class="field amount-field">
+          <span class="label">Total on the receipt</span>
+          <span class="amount-wrap">
+            <span class="amount-sym" id="amount-sym">₩</span>
+            <input id="total-input" type="text" inputmode="decimal" value="120,000"
+                   autocomplete="off" spellcheck="false" aria-describedby="total-hint" />
+          </span>
+          <span class="hint" id="total-hint">Tap the field and type — no decimals needed for KRW.</span>
+        </label>
+
+        <div class="field-row">
+          <div class="field">
+            <span class="label" id="people-label">Splitting between</span>
+            <div class="stepper" role="group" aria-labelledby="people-label">
+              <button type="button" id="people-minus" aria-label="One fewer person">−</button>
+              <output id="people-count" aria-live="polite">4</output>
+              <button type="button" id="people-plus" aria-label="One more person">+</button>
+            </div>
+          </div>
+          <label class="field grow">
+            <span class="label">Names <span class="label-sub">(optional)</span></span>
+            <input id="names-input" type="text" placeholder="Jiwon, Minho, Sara, Me" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="mode-row" role="radiogroup" aria-label="How to split">
+          <button type="button" class="seg is-on" id="mode-even" role="radio" aria-checked="true">Split evenly</button>
+          <button type="button" class="seg" id="mode-custom" role="radio" aria-checked="false">Set each share</button>
+        </div>
+        <div id="custom-shares" class="custom-shares" hidden></div>
+      </section>
+
+      <!-- 2. Token -->
+      <section class="card" id="token" aria-labelledby="token-h">
+        <div class="card-head">
+          <h2 id="token-h"><span class="step">2</span> Get paid in</h2>
+          <span class="head-note" id="rate-stamp">—</span>
+        </div>
+
+        <div class="token-grid" id="token-grid" role="radiogroup" aria-label="Token"></div>
+
+        <details class="paste-details">
+          <summary>Or paste any Solana token address</summary>
+          <div class="field-row">
+            <label class="field grow">
+              <span class="label">Token mint address</span>
+              <input id="mint-input" type="text" placeholder="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" autocomplete="off" spellcheck="false" />
+            </label>
+            <button class="btn" type="button" id="mint-use">Use token</button>
+          </div>
+          <p class="hint" id="mint-hint">We look it up in our price index. Thin or brand-new tokens are flagged, not hidden.</p>
+        </details>
+
+        <div class="token-detail" id="token-detail" aria-live="polite"></div>
+      </section>
+
+      <!-- 3. Wallet -->
+      <section class="card" id="wallet" aria-labelledby="wallet-h">
+        <div class="card-head">
+          <h2 id="wallet-h"><span class="step">3</span> Where it lands</h2>
+          <span class="head-note" id="wallet-stamp">demo address</span>
+        </div>
+        <p class="card-sub">Your Solana wallet address. Friends pay this address — nothing is ever signed or held here.</p>
+        <div class="field-row">
+          <label class="field grow">
+            <span class="label">Wallet address</span>
+            <input id="wallet-input" type="text" autocomplete="off" spellcheck="false"
+                   placeholder="9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM" />
+          </label>
+          <button class="btn btn-ghost" type="button" id="wallet-connect">Connect wallet</button>
+        </div>
+        <p class="hint" id="wallet-hint"></p>
+      </section>
+
+      <!-- Payments -->
+      <section class="card" id="payments" aria-labelledby="payments-h" hidden>
+        <div class="card-head">
+          <h2 id="payments-h">Did everyone pay?</h2>
+          <button class="ghost-btn" type="button" id="payments-refresh">Check again</button>
+        </div>
+        <p class="card-sub">Transfers that actually arrived at your address. TabSplit never guesses who sent them — tap a payment to mark it off.</p>
+        <div id="payments-list" class="payments-list" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <!-- Receipt -->
+    <aside class="col-receipt" aria-label="Your split">
+      <div class="receipt" id="receipt">
+        <div class="receipt-top">
+          <span class="receipt-brand" id="receipt-label">The bill</span>
+          <span class="receipt-meta" id="receipt-meta">4 people</span>
+        </div>
+        <div class="perf" aria-hidden="true"></div>
+        <dl class="receipt-lines">
+          <div><dt>Total</dt><dd id="r-total">₩120,000</dd></div>
+          <div><dt>Splitting between</dt><dd id="r-people">4</dd></div>
+          <div class="is-muted"><dt>Rate</dt><dd id="r-rate">—</dd></div>
+        </dl>
+        <div class="dashed" aria-hidden="true"></div>
+        <div class="answer">
+          <p class="answer-label">Each friend sends</p>
+          <p class="answer-amount" id="r-each">—</p>
+          <p class="answer-alt" id="r-each-alt"></p>
+        </div>
+        <div class="dashed" aria-hidden="true"></div>
+        <ul class="people-list" id="people-list"></ul>
+        <div class="receipt-foot">
+          <span id="r-stamp">—</span>
+          <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data provided by Coingecko</a>
+        </div>
+      </div>
+
+      <div class="receipt-actions">
+        <button class="btn btn-primary" type="button" id="share-btn">Create payment request</button>
+        <button class="btn btn-quiet" type="button" id="copy-all-btn">Copy as message</button>
+      </div>
+      <p class="receipt-note" id="receipt-note"></p>
+    </aside>
+  </div>
+
+  <section class="how" id="how">
+    <h2>How it works</h2>
+    <ol>
+      <li>
+        <h3>One receipt, one answer</h3>
+        <p>Enter the total and the number of people. TabSplit does the division, keeps the rounding on your side (so you are never short a cent) and shows every share.</p>
+      </li>
+      <li>
+        <h3>The market does the maths</h3>
+        <p>Prices and currency rates come from the Coingecko API. For each token we also read its on-chain pools, so a token that cannot actually be sold is called out before you ask a friend to send it.</p>
+      </li>
+      <li>
+        <h3>A link your friend can pay</h3>
+        <p>Every share becomes a page with a QR code and a button that opens any Solana Pay wallet — with the amount filled in. They tap, approve, done. No addresses to copy by hand.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="faq">
+    <h2>Questions people actually ask</h2>
+    <details>
+      <summary>My friend has never used crypto. Is this for them?</summary>
+      <p>That is who the payment page is designed for. It says what they owe in their own currency, what to tap, and what it costs. If they do not have a wallet yet, the page links to a two-minute setup for Phantom — after that, paying is one approval.</p>
+    </details>
+    <details>
+      <summary>Why a token instead of just a number?</summary>
+      <p>A number of won is not payable on Solana. The exact token amount is what their wallet needs, and it changes every minute — so the app locks the rate at the moment you create the request and stamps it on the receipt.</p>
+    </details>
+    <details>
+      <summary>What does the “can this be cashed out?” line mean?</summary>
+      <p>Anyone can create a token, and a token with a tiny pool is nearly impossible to sell without taking a loss. TabSplit reads the deepest on-chain pool for that token and estimates what your share would cost to sell. It is an estimate, not a promise.</p>
+    </details>
+    <details>
+      <summary>Is my API key exposed?</summary>
+      <p>There is no key in the page. Prices are served from a snapshot built by a scheduled job that holds the Coingecko key as a secret, and refreshed rates come from Coingecko's keyless public endpoint. Nothing in the browser can leak a key because none is there.</p>
+    </details>
+  </section>
+</main>
+
+<!-- Pay view -->
+<main id="pay-view" hidden>
+  <section class="pay-wrap">
+    <div class="pay-card" id="pay-card">
+      <p class="pay-kicker" id="pay-kicker">Your share</p>
+      <h1 class="pay-title" id="pay-title">—</h1>
+      <p class="pay-sub" id="pay-sub"></p>
+
+      <div class="pay-amount-block">
+        <p class="pay-fiat" id="pay-fiat">—</p>
+        <p class="pay-token" id="pay-token">—</p>
+        <div class="pay-spark" id="pay-spark" aria-hidden="true"></div>
+      </div>
+
+      <div class="pay-tokens" id="pay-tokens" role="radiogroup" aria-label="Pay with"></div>
+
+      <div class="pay-actions">
+        <a class="btn btn-primary" id="pay-open" href="#" rel="noopener">Open in wallet</a>
+        <button class="btn btn-quiet" type="button" id="pay-copy">Copy payment link</button>
+      </div>
+
+      <div class="pay-qr">
+        <div id="pay-qr-box" class="qr-box" aria-label="QR code for this payment"></div>
+        <p class="hint">Scan with any Solana Pay wallet, or tap the button on a phone with Phantom installed.</p>
+      </div>
+
+      <div class="pay-fees" id="pay-fees"></div>
+
+      <div class="pay-recipient">
+        <span class="label">Paying</span>
+        <code id="pay-recipient">—</code>
+        <button class="mini-btn" type="button" id="pay-recipient-copy">Copy</button>
+      </div>
+
+      <div class="pay-foot">
+        <span id="pay-stamp"></span>
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data provided by Coingecko</a>
+      </div>
+    </div>
+
+    <aside class="pay-side">
+      <h2>What happens when you tap</h2>
+      <ol class="pay-steps">
+        <li><strong>Your wallet opens</strong> with the amount and the token already filled in.</li>
+        <li><strong>You approve once.</strong> The network fee is about a hundredth of a cent.</li>
+        <li><strong>The receipt is settled.</strong> Nothing else is charged, and no one can take more than the amount shown.</li>
+      </ol>
+      <p class="pay-help">
+        No wallet yet? <a href="https://phantom.com/download" target="_blank" rel="noopener">Phantom</a> sets up in about two minutes.
+        The app never asks for a seed phrase or a password — only the wallet's own approval screen.
+      </p>
+      <p class="pay-disclaimer">
+        This page was made with TabSplit, a free tool for splitting bills. It does not hold your money and takes no fee.
+      </p>
+    </aside>
+  </section>
+</main>
+
+<!-- Share sheet -->
+<dialog id="share-dialog" aria-labelledby="share-h">
+  <div class="dialog-head">
+    <h2 id="share-h">Payment requests</h2>
+    <form method="dialog"><button class="icon-btn" aria-label="Close">✕</button></form>
+  </div>
+  <p class="dialog-sub">Send each person their own link, or copy the message below into the group chat.</p>
+  <ul class="share-list" id="share-list"></ul>
+  <label class="field">
+    <span class="label">Message for everyone</span>
+    <textarea id="share-text" rows="5" readonly></textarea>
+  </label>
+  <div class="dialog-actions">
+    <button class="btn btn-primary" type="button" id="share-copy">Copy message</button>
+    <form method="dialog"><button class="btn btn-quiet">Done</button></form>
+  </div>
+</dialog>
+
+<footer class="foot">
+  <div>
+    <strong>TabSplit</strong> · built for the Coingecko <em>Long Tail</em> hackathon (Consumer Apps track).
+  </div>
+  <div class="foot-links">
+    <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data provided by Coingecko</a>
+    <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">On-chain data provided by GeckoTerminal</a>
+    <a href="https://github.com/RoQuKftas/tabsplit" target="_blank" rel="noopener">Source</a>
+  </div>
+  <p class="foot-note">
+    Estimates only — rates move, and a token's pool can change. TabSplit is not a broker, a wallet or financial advice.
+  </p>
+</footer>
+
+<script src="vendor/qrcode.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/solana.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
