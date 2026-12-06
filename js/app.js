@@ -1141,6 +1141,7 @@
     render();
     route();
     D.refreshLive(state.currency, []).then(render);
+    if (S.isAddress(state.wallet) && state.walletSource !== 'sample') schedulePayments(1500);
     setInterval(function () {
       if (document.visibilityState === 'visible') {
         D.refreshLive(state.currency, []).then(function () {
