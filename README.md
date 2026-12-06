@@ -51,6 +51,8 @@ signature, and takes no fee.
   address. It never guesses who sent them: the app says *"looks like Jiwon's share"* and
   you tap to mark it off.
 
+![Token facts, the receiving address and the payment check](docs/screenshot-details.png)
+
 ## How it is built
 
 Plain HTML, CSS and JavaScript. No framework, no build step, no bundler — the files in this

@@ -815,7 +815,9 @@
     } catch (err) {
       uri = '';
     }
-    $('#pay-open').href = uri ? S.phantomLink(uri) : '#';
+    // The spec URI itself: phones hand `solana:` to any Solana Pay wallet; on a desktop the
+    // QR code is the way in, which is why it sits right under the button.
+    $('#pay-open').href = uri || '#';
     $('#pay-qr-box').innerHTML = uri ? S.qrSvg(uri) : '<p class="muted">QR unavailable</p>';
     state.pay.uri = uri;
 

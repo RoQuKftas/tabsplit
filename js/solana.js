@@ -146,11 +146,6 @@
     return 'solana:' + recipient + (params.length ? '?' + params.join('&') : '');
   }
 
-  /** Phantom's universal link so a phone can open the request from a web page. */
-  function phantomLink(uri) {
-    return 'https://phantom.app/ul/browse/' + encodeURIComponent(uri) + '?ref=' + encodeURIComponent(location.origin);
-  }
-
   function qrSvg(text) {
     if (typeof global.qrcode !== 'function') return '';
     try {
@@ -235,7 +230,6 @@
     isAddress: isAddress,
     amountString: amountString,
     payUri: payUri,
-    phantomLink: phantomLink,
     qrSvg: qrSvg,
     connect: connect,
     providerName: function () { return providerName(provider()); },
