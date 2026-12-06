@@ -286,14 +286,34 @@
 
     var amounts = shareAmounts();
     var first = amounts[0] || { shown: NaN, fiat: NaN };
+    var varied = state.mode === 'custom' && amounts.length > 1 && amounts.some(function (row) {
+      return Math.abs(row.fiat - first.fiat) > 1e-9;
+    });
     var alt = altTokenFor(token);
     var altAmount = alt ? E.tokenAmount(first.fiat, fiatPerUsd(), alt.priceUsd) : NaN;
     var bigEl = $('#r-each');
-    bigEl.textContent = isFinite(first.shown) ? E.formatToken(first.shown, first.places) + ' ' + token.symbol : '—';
-    $('#r-each-alt').textContent = isFinite(first.fiat)
-      ? fiat(first.fiat) + (state.people > 1 ? ' each' : '') +
-        (alt && isFinite(altAmount) ? ' · or ' + tokenText(alt, altAmount) : '')
-      : '';
+    if (varied) {
+      var fiatValues = amounts.map(function (row) { return row.fiat; });
+      var low = Math.min.apply(null, fiatValues);
+      var high = Math.max.apply(null, fiatValues);
+      var lowToken = amountFor(token, low);
+      var highToken = amountFor(token, high);
+      document.querySelector('.answer-label').textContent = 'Shares range';
+      bigEl.textContent = fiat(low) + ' – ' + fiat(high);
+      $('#r-each-alt').textContent = isFinite(lowToken) && isFinite(highToken)
+        ? E.formatToken(lowToken, E.displayDecimals(lowToken), 'up') + ' – ' +
+          tokenText(token, highToken)
+        : '';
+    } else {
+      document.querySelector('.answer-label').textContent = 'Each friend sends';
+      bigEl.textContent = amounts.length === 1
+        ? (isFinite(first.shown) ? E.formatToken(first.shown, first.places) + ' ' + token.symbol : '—')
+        : (isFinite(first.shown) ? E.formatToken(first.shown, first.places) + ' ' + token.symbol : '—');
+      $('#r-each-alt').textContent = isFinite(first.fiat)
+        ? fiat(first.fiat) + (state.people > 1 ? ' each' : '') +
+          (alt && isFinite(altAmount) ? ' · or ' + tokenText(alt, altAmount) : '')
+        : '';
+    }
 
     var shownRows = amounts.length > 8 ? amounts.slice(0, 6) : amounts;
     var hiddenRows = amounts.length - shownRows.length;
@@ -965,7 +985,8 @@
     $('#mode-even').addEventListener('click', function () { state.mode = 'even'; render(); });
     $('#mode-custom').addEventListener('click', function () {
       state.mode = 'custom';
-      state.customRaw = [];
+      var even = shares();
+      state.customRaw = even.slice(0, -1).map(function (row) { return String(row.fiat); });
       render();
     });
 

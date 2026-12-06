@@ -372,6 +372,21 @@
    "name": "rpc: unrelated owner ignored",
    "expr": "TabSplitSolana.readTransfer({meta:{preTokenBalances:[],postTokenBalances:[{owner:\"CCCC\",mint:\"MINT\",uiTokenAmount:{uiAmount:5}}]},transaction:{message:{accountKeys:[\"AAAA\",\"BBBB\"]}}},\"BBBB\")",
    "expect": null
+  },
+  {
+   "name": "round: never returns negative zero",
+   "expr": "String(TabSplitEngine.roundTo(-0.0000001,2,\"up\"))",
+   "expect": "0"
+  },
+  {
+   "name": "format token: zero share",
+   "expr": "TabSplitEngine.formatToken(0,2)",
+   "expect": "0.00"
+  },
+  {
+   "name": "token: zero share of a token is zero",
+   "expr": "TabSplitEngine.tokenAmount(0,1317.74,58.83)",
+   "expect": 0
   }
  ]
 }

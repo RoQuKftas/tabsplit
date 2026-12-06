@@ -102,7 +102,8 @@
       : mode === 'down'
         ? Math.floor(scaled + eps)
         : Math.round(scaled);
-    return rounded / step;
+    var out = rounded / step;
+    return out === 0 ? 0 : out;   // never hand back -0, which formats as "-0.00"
   }
 
   /** "12857608" -> "12,857,608" for runtimes without Intl (the QuickJS test runner). */
