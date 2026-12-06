@@ -14,14 +14,22 @@
 </head>
 <body>
 <div class="row">
-  <div class="frame"><h2>390 × 844 — phone</h2><iframe src="../" width="390" height="844" title="phone"></iframe></div>
-  <div class="frame"><h2>768 × 900 — tablet</h2><iframe src="../" width="768" height="900" title="tablet"></iframe></div>
-  <div class="frame"><h2>1024 × 900 — small laptop</h2><iframe src="../" width="1024" height="900" title="laptop"></iframe></div>
+  <div class="frame"><h2>390 × 844 — phone</h2><iframe data-w="390" height="844" title="phone"></iframe></div>
+  <div class="frame"><h2>768 × 900 — tablet</h2><iframe data-w="768" height="900" title="tablet"></iframe></div>
+  <div class="frame"><h2>1024 × 900 — small laptop</h2><iframe data-w="1024" height="900" title="laptop"></iframe></div>
 </div>
 <p class="note">
   Media queries inside an iframe are evaluated against the iframe's own width, so this page
   checks the real breakpoints of the deployed build without a device farm. Used for the
   verification pass described in the README.
 </p>
+<script>
+  // Load the deployed app fresh: an old cached copy of index.html would hide layout fixes.
+  var stamp = Date.now();
+  document.querySelectorAll("iframe[data-w]").forEach(function (frame) {
+    frame.width = frame.getAttribute("data-w");
+    frame.src = "../?check=" + stamp;
+  });
+</script>
 </body>
 </html>
