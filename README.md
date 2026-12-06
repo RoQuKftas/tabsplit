@@ -158,10 +158,12 @@ easy to get wrong and easy to test:
 - ₩30,000 at 1 SOL = ₩77,630 → `0.3865 SOL`, rounded **up** so the payee is never short
 - 900,000 of a token with a $1,000 pool → judged "Hard to cash out" before anyone sends it
 
-UI checks on the deployed build: the create and pay views at 1440 and 390 px (via
-`tests/viewport.html`, which loads the app in fixed-width iframes so the real breakpoints are
-evaluated), the share dialog, a pasted mint, a live RPC payment check, and
-`window.__tabsplitErrors` at 0 page errors after the whole run. Two real defects were found
+UI checks on the deployed build: the create and pay views at desktop width and at 390 / 768 /
+1024 px through `tests/viewport.html` (the app loaded in fixed-width iframes, so the real
+breakpoints are evaluated — the 390 px document measures 375 px wide with no element past
+the edge and 46 px tap targets), the share dialog and its QR codes, a pasted mint resolved
+live on GeckoTerminal, a live RPC payment check, and `window.__tabsplitErrors` at 0 page
+errors after the whole run. Two real defects were found
 and fixed this way: the pay page double-counted rent inside the network fee, and custom
 splits briefly rendered `-0.00`.
 
