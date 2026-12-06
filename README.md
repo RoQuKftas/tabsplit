@@ -2,7 +2,7 @@
 
 **Split a bill. Get paid in SOL — or any token your friends hold.**
 
-Live app → **https://roqukftas.github.io/tabsplit/**
+Live app → **https://roqukftas.github.io/tabsplit/**  ·  Demo video (2:39) → **https://youtu.be/Vxze55C5TsQ**
 
 Someone puts the whole dinner on their card. Everyone else owes a share. TabSplit turns
 "you owe me ₩30,000" into something a friend can actually act on: the exact amount of
@@ -197,8 +197,9 @@ a new project written on 6 December 2026 for this track; it shares no code or co
 LiqRadar (a Solana liquidation calculator entered in the Trading track) or RightBin (a
 recycling classifier entered in Arbiter Hacks). One project, one track.
 
-Demo video: the shot list and narration are in [`docs/DEMO.md`](docs/DEMO.md); the recorded
-link goes here once uploaded.
+Demo video: **https://youtu.be/Vxze55C5TsQ** (2:39, 1080p30, English narration and captions,
+recorded from the deployed site). The shot list and narration are in
+[`docs/DEMO.md`](docs/DEMO.md).
 
 ## Known limits
 
