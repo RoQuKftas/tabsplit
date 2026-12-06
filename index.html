@@ -12,7 +12,7 @@
 <meta property="og:type" content="website" />
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="stylesheet" href="css/style.css?v=3" />
+<link rel="stylesheet" href="css/style.css?v=4" />
 <script>
   /* Records page errors into a visible place for the verification run, so a broken build
      is a fact rather than a guess from a console nobody kept. */
@@ -27,6 +27,7 @@
 </head>
 <body>
 <a class="skip" href="#bill">Skip to the bill</a>
+<noscript><p style="margin:16px;padding:12px;border:1px solid #d3c8b6;border-radius:10px">TabSplit needs JavaScript: the split maths, the rate table and the QR codes all run in your browser. Nothing is sent to a server.</p></noscript>
 
 <header class="topbar">
   <a class="brand" href="#/" aria-label="TabSplit home">
@@ -286,18 +287,32 @@
     </div>
 
     <aside class="pay-side">
-      <h2>What happens when you tap</h2>
-      <ol class="pay-steps">
-        <li><strong>Your wallet opens</strong> with the amount and the token already filled in.</li>
-        <li><strong>You approve once.</strong> The network fee is about a hundredth of a cent.</li>
-        <li><strong>The receipt is settled.</strong> Nothing else is charged, and no one can take more than the amount shown.</li>
-      </ol>
+      <div class="side-block">
+        <h2>Why this amount</h2>
+        <p class="side-text" id="pay-why">—</p>
+      </div>
+      <div class="side-block">
+        <h2>What happens when you tap</h2>
+        <ol class="pay-steps">
+          <li><strong>Your wallet opens</strong> with the amount and the token already filled in.</li>
+          <li><strong>You approve once.</strong> The network fee is about a hundredth of a cent.</li>
+          <li><strong>The receipt is settled.</strong> Nothing else is charged, and no one can take more than the amount shown.</li>
+        </ol>
+      </div>
+      <div class="side-block">
+        <h2>Is this safe?</h2>
+        <ul class="side-list">
+          <li>The request can only send the amount above, to the address below.</li>
+          <li>TabSplit never sees a seed phrase, a private key, or a password.</li>
+          <li>Check the paying address with the person who sent the link before you approve.</li>
+        </ul>
+      </div>
       <p class="pay-help">
         No wallet yet? <a href="https://phantom.com/download" target="_blank" rel="noopener">Phantom</a> sets up in about two minutes.
-        The app never asks for a seed phrase or a password — only the wallet's own approval screen.
       </p>
+      <a class="side-cta" href="#/">Split a bill of your own <span aria-hidden="true">→</span></a>
       <p class="pay-disclaimer">
-        This page was made with TabSplit, a free tool for splitting bills. It does not hold your money and takes no fee.
+        Made with TabSplit, a free tool for splitting bills. It does not hold your money and takes no fee.
       </p>
     </aside>
   </section>
@@ -335,10 +350,10 @@
   </p>
 </footer>
 
-<script src="vendor/qrcode.js?v=3"></script>
-<script src="js/engine.js?v=3"></script>
-<script src="js/solana.js?v=3"></script>
-<script src="js/data.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="vendor/qrcode.js?v=4"></script>
+<script src="js/engine.js?v=4"></script>
+<script src="js/solana.js?v=4"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

@@ -121,12 +121,12 @@ a { color: inherit; }
 
 main { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 64px; }
 
-.intro { padding: clamp(18px, 4vw, 48px) 0 clamp(20px, 3vw, 36px); max-width: 760px; }
+.intro { padding: clamp(10px, 2vw, 26px) 0 clamp(18px, 2.6vw, 30px); max-width: 780px; }
 
 .intro h1 {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: clamp(38px, 6.4vw, 68px);
+  font-size: clamp(36px, 5.6vw, 60px);
   letter-spacing: -0.03em;
   line-height: 1.02;
 }
@@ -514,6 +514,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
   font-size: 13px; padding: 5px 0; border-bottom: 1px dotted var(--line);
 }
 .people-list li:last-child { border-bottom: 0; }
+.people-list li.more .who { color: var(--muted); font-size: 12px; }
 .people-list .who { color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .people-list .what { font-family: var(--mono); font-size: 12.5px; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
@@ -685,7 +686,12 @@ textarea { resize: vertical; font-size: 13px; font-family: var(--mono); }
 .pay-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; font-size: 11px; color: var(--muted); }
 .pay-foot a { text-decoration: none; border-bottom: 1px solid var(--line-strong); }
 
-.pay-side h2 { font-family: var(--serif); font-weight: 400; font-size: 22px; margin-bottom: 12px; }
+.pay-side { display: flex; flex-direction: column; gap: 26px; max-width: 460px; }
+.side-block h2 { font-family: var(--serif); font-weight: 400; font-size: 21px; margin-bottom: 10px; }
+.side-text { margin: 0; font-size: 14.5px; color: var(--ink-2); line-height: 1.55; }
+.side-text b { font-family: var(--mono); font-weight: 500; color: var(--ink); }
+.side-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.side-cta { align-self: flex-start; font-size: 14px; font-weight: 560; text-decoration: none; color: var(--ink); border-bottom: 1.5px solid var(--accent); padding-bottom: 2px; }
 .pay-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14.5px; color: var(--ink-2); }
 .pay-steps strong { color: var(--ink); font-weight: 600; }
 .pay-help { font-size: 13.5px; color: var(--ink-2); margin: 20px 0 0; }

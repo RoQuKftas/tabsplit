@@ -294,12 +294,18 @@
         (alt && isFinite(altAmount) ? ' · or ' + tokenText(alt, altAmount) : '')
       : '';
 
-    var rows = amounts.map(function (row, i) {
+    var shownRows = amounts.length > 8 ? amounts.slice(0, 6) : amounts;
+    var hiddenRows = amounts.length - shownRows.length;
+    var rows = shownRows.map(function (row, i) {
       return '<li>' +
         '<span class="who">' + escapeHtml(peopleNames()[i]) + '</span>' +
         '<span class="what">' + escapeHtml(isFinite(row.shown) ? E.formatToken(row.shown, row.places) + ' ' + token.symbol : '—') + '</span>' +
         '</li>';
     }).join('');
+    if (hiddenRows > 0) {
+      rows += '<li class="more"><span class="who">and ' + hiddenRows + ' more</span>' +
+        '<span class="what">' + (state.mode === 'even' ? 'same share' : '') + '</span></li>';
+    }
     $('#people-list').innerHTML = rows;
 
     var stamp = state.lockedRates ? 'Rates locked ' + clock(state.lockedRates.at) : 'Rates at ' + clock(new Date());
@@ -765,6 +771,12 @@
     }
     $('#pay-fees').innerHTML = rows.join('');
 
+    $('#pay-why').innerHTML = isFinite(pay.fiatShare) && isFinite(displayToken.priceUsd)
+      ? escapeHtml(E.formatFiat(pay.fiatShare, currency)) + ' ÷ <b>' +
+        escapeHtml(fiatIn(displayToken.priceUsd * perUsd, currency)) + '</b> per ' +
+        escapeHtml(displayToken.symbol) + ' = <b>' + escapeHtml(E.formatToken(displayAmount, places)) + ' ' +
+        escapeHtml(displayToken.symbol) + '</b>. The rate was fixed when the request was created, so the amount will not drift while you decide.'
+      : 'The amount was fixed when the request was created.';
     $('#pay-recipient').textContent = E.shortAddress(pay.to, 6, 6);
     $('#pay-stamp').textContent = pay.createdAt ? 'Amount fixed ' + clock(new Date(pay.createdAt)) : '';
 
