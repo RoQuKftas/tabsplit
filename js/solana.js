@@ -50,13 +50,19 @@
     return !!bytes && bytes.length === 32;
   }
 
-  var RPC = 'https://api.mainnet-beta.solana.com';
+  // Two public endpoints, tried in order. Solana's own endpoint rate-limits and blocks
+  // whole address ranges without warning, so it is the fallback rather than the primary.
+  var RPC_ENDPOINTS = [
+    'https://solana-rpc.publicnode.com',
+    'https://api.mainnet-beta.solana.com'
+  ];
+  var RPC = RPC_ENDPOINTS[0];
 
-  async function rpc(method, params, timeoutMs) {
+  async function callOnce(endpoint, method, params, timeoutMs) {
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 12000) : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 10000) : null;
     try {
-      var res = await fetch(RPC, {
+      var res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 'tabsplit', method: method, params: params }),
@@ -69,6 +75,18 @@
     } finally {
       if (timer) clearTimeout(timer);
     }
+  }
+
+  async function rpc(method, params, timeoutMs) {
+    var lastError = null;
+    for (var i = 0; i < RPC_ENDPOINTS.length; i++) {
+      try {
+        return await callOnce(RPC_ENDPOINTS[i], method, params, timeoutMs);
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    throw lastError || new Error('No Solana node answered');
   }
 
   /** Wallet providers inject one of these. Returns the provider or null. */
