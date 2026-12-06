@@ -387,6 +387,21 @@
    "name": "token: zero share of a token is zero",
    "expr": "TabSplitEngine.tokenAmount(0,1317.74,58.83)",
    "expect": 0
+  },
+  {
+   "name": "payer cost: fee excludes rent",
+   "expr": "TabSplitEngine.payerCost({solPriceUsd:58.83,fiatPerUsd:1317.74,needsTokenAccount:true}).feeSol",
+   "expect": 1e-05
+  },
+  {
+   "name": "payer cost: fee fiat is only the fee",
+   "expr": "TabSplitEngine.payerCost({solPriceUsd:58.83,fiatPerUsd:1317.74,needsTokenAccount:true}).feeFiat",
+   "expect": 0.775226442
+  },
+  {
+   "name": "payer cost: rent fiat",
+   "expr": "TabSplitEngine.payerCost({solPriceUsd:58.83,fiatPerUsd:1317.74,needsTokenAccount:true}).rentFiat",
+   "expect": 158.090377864176
   }
  ]
 }

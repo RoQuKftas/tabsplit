@@ -826,12 +826,10 @@
       needsTokenAccount: !displayToken.native
     });
     var rows = ['<div><span>Network fee</span><strong>' +
-      (isFinite(cost.fiat) ? E.formatFiat(cost.fiat, currency, { places: 2 }) : '—') + '</strong></div>'];
+      (isFinite(cost.feeFiat) ? E.formatFiat(cost.feeFiat, currency, { places: 2 }) : '—') + '</strong></div>'];
     if (!displayToken.native) {
       rows.push('<div><span>First ' + escapeHtml(displayToken.symbol) + ' account (rent, stays in your wallet)</span><strong>' +
-        (isFinite(cost.rentSol * solToken.priceUsd * perUsd)
-          ? E.formatFiat(cost.rentSol * solToken.priceUsd * perUsd, currency, { places: 2 })
-          : '—') + '</strong></div>');
+        (isFinite(cost.rentFiat) ? E.formatFiat(cost.rentFiat, currency, { places: 2 }) : '—') + '</strong></div>');
     }
     $('#pay-fees').innerHTML = rows.join('');
 

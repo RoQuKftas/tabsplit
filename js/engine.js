@@ -207,19 +207,27 @@
   var NETWORK_FEE_SOL = 0.00001;
   var TOKEN_ACCOUNT_RENT_SOL = 0.00203928;
 
+  function fiatOf(sol, solPriceUsd, fiatPerUsd) {
+    if (!isFinite(sol) || !isFinite(solPriceUsd) || !isFinite(fiatPerUsd)) return NaN;
+    return sol * solPriceUsd * fiatPerUsd;
+  }
+
   function payerCost(opts) {
     var solPriceUsd = opts && opts.solPriceUsd;
     var fiatPerUsd = opts && opts.fiatPerUsd;
     var needsAccount = !!(opts && opts.needsTokenAccount);
-    var sol = NETWORK_FEE_SOL + (needsAccount ? TOKEN_ACCOUNT_RENT_SOL : 0);
-    var usd = isFinite(solPriceUsd) ? sol * solPriceUsd : NaN;
-    var fiat = isFinite(usd) && isFinite(fiatPerUsd) ? usd * fiatPerUsd : NaN;
+    var rentSol = needsAccount ? TOKEN_ACCOUNT_RENT_SOL : 0;
+    var sol = NETWORK_FEE_SOL + rentSol;
     return {
-      sol: sol,
       feeSol: NETWORK_FEE_SOL,
-      rentSol: needsAccount ? TOKEN_ACCOUNT_RENT_SOL : 0,
-      usd: usd,
-      fiat: fiat
+      rentSol: rentSol,
+      sol: sol,
+      feeUsd: isFinite(solPriceUsd) ? NETWORK_FEE_SOL * solPriceUsd : NaN,
+      rentUsd: isFinite(solPriceUsd) ? rentSol * solPriceUsd : NaN,
+      usd: isFinite(solPriceUsd) ? sol * solPriceUsd : NaN,
+      feeFiat: fiatOf(NETWORK_FEE_SOL, solPriceUsd, fiatPerUsd),
+      rentFiat: fiatOf(rentSol, solPriceUsd, fiatPerUsd),
+      fiat: fiatOf(sol, solPriceUsd, fiatPerUsd)
     };
   }
 
