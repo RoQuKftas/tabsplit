@@ -1,5 +1,8 @@
 /* TabSplit — a receipt, not a dashboard. */
 
+/* A hidden element stays hidden even where a component sets its own display. */
+[hidden] { display: none !important; }
+
 :root {
   --paper: #f6f1e8;
   --paper-2: #efe8db;
