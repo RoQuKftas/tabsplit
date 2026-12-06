@@ -433,7 +433,7 @@
           '<span class="chg ' + chgClass + '">' + escapeHtml(chgText) + '</span></div>' +
       '</div>' +
       (spark ? '<div class="detail-spark">' + spark + '<span class="spark-label">7 days</span></div>' : '') +
-      '<p class="verdict ' + check.level + '"><strong>' + escapeHtml(check.headline) + '</strong> ' + escapeHtml(check.detail) + '</p>' +
+      '<p class="verdict ' + check.level + '"><strong>' + escapeHtml(check.headline) + '.</strong> ' + escapeHtml(check.detail) + '</p>' +
       (facts.length ? '<dl class="fact-grid">' + facts.map(function (row) {
         return '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>';
       }).join('') + '</dl>' : '') +

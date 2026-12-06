@@ -263,7 +263,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .amount-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-.amount-sym { font-family: var(--mono); font-size: 24px; color: var(--muted); }
+.amount-sym { font-family: var(--sans); font-weight: 500; font-size: 23px; color: var(--muted); }
 .amount-wrap input {
   border: none; background: transparent; box-shadow: none !important;
   font-family: var(--mono);
