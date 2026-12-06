@@ -529,6 +529,36 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .note-warn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 20%, transparent); }
 .note-bad { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 20%, transparent); }
 
+/* ---------- mobile summary bar ---------- */
+
+.mini-bar {
+  display: none;
+}
+@media (max-width: 1040px) {
+  .mini-bar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.45);
+  }
+  .mini-bar[hidden] { display: none; }
+  .mini-copy { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+  .mini-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+  .mini-copy strong { font-family: var(--mono); font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-action { flex: 0 0 auto; min-height: 42px; padding: 0 16px; }
+  body { padding-bottom: 92px; }
+}
+
 /* ---------- payments ---------- */
 
 .payments-list { display: flex; flex-direction: column; gap: 8px; }

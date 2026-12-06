@@ -360,6 +360,20 @@
     $('#share-btn').disabled = !ready;
     $('#copy-all-btn').disabled = !ready;
     $('#share-btn').textContent = ready ? 'Create payment request' : 'Finish the steps above';
+
+    var bar = $('#mini-bar');
+    var mini = shareAmounts()[0] || { shown: NaN, places: 2 };
+    bar.hidden = state.route !== 'create';
+    $('#mini-amount').textContent = isFinite(mini.shown) && token
+      ? E.formatToken(mini.shown, mini.places) + ' ' + token.symbol
+      : '—';
+    var action = $('#mini-action');
+    action.textContent = ready ? 'Request' : (walletOk ? 'Finish' : 'Add wallet');
+    action.onclick = function () {
+      if (ready) { openShareSheet(); return; }
+      var target = walletOk ? $('#token') : $('#wallet');
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
   }
 
   function renderTokenDetail() {
