@@ -501,31 +501,39 @@
     else if (state.walletSource === 'sample') stamp.textContent = 'sample';
     else stamp.textContent = valid ? 'ready' : 'not set';
 
+    /* Only rewrite the hint when its content changes. A render() from the total field's
+       blur must not replace the button the user is in the middle of clicking — the
+       browser would drop that click because the pressed element left the DOM. */
+    var html;
     if (state.walletSource === 'sample') {
-      hint.innerHTML = 'This is a sample address, so payments made now would not reach you. ' +
+      html = 'This is a sample address, so payments made now would not reach you. ' +
         '<button type="button" class="link-btn" id="wallet-clear">Clear it</button> and paste yours, or connect a wallet.';
     } else if (state.wallet && !valid) {
-      hint.textContent = 'That does not look like a Solana address (32 bytes, base58).';
+      html = 'That does not look like a Solana address (32 bytes, base58).';
     } else if (valid) {
-      hint.innerHTML = 'Friends pay this address directly — <code>' + escapeHtml(E.shortAddress(state.wallet, 6, 6)) + '</code>. ' +
+      html = 'Friends pay this address directly — <code>' + escapeHtml(E.shortAddress(state.wallet, 6, 6)) + '</code>. ' +
         'TabSplit never asks for a signature.';
     } else {
-      hint.innerHTML = 'Paste the address you want to be paid at, or connect a wallet. ' +
+      html = 'Paste the address you want to be paid at, or connect a wallet. ' +
         '<button type="button" class="link-btn" id="wallet-sample">Try a sample address</button>';
     }
-    var clear = $('#wallet-clear');
-    if (clear) clear.addEventListener('click', function () {
-      state.wallet = '';
-      state.walletSource = 'none';
-      save();
-      render();
-    });
-    var sample = $('#wallet-sample');
-    if (sample) sample.addEventListener('click', function () {
-      state.wallet = randomAddress();
-      state.walletSource = 'sample';
-      render();
-    });
+    if (hint.getAttribute('data-rendered') !== html) {
+      hint.innerHTML = html;
+      hint.setAttribute('data-rendered', html);
+      var clear = $('#wallet-clear');
+      if (clear) clear.addEventListener('click', function () {
+        state.wallet = '';
+        state.walletSource = 'none';
+        save();
+        render();
+      });
+      var sample = $('#wallet-sample');
+      if (sample) sample.addEventListener('click', function () {
+        state.wallet = randomAddress();
+        state.walletSource = 'sample';
+        render();
+      });
+    }
     var connect = $('#wallet-connect');
     connect.textContent = S.hasProvider() ? 'Connect ' + S.providerName() : 'Connect wallet';
   }
@@ -1044,7 +1052,12 @@
       var value = E.parseAmount(evaf(ev).value);
       if (isFinite(value)) {
         state.totalRaw = E.formatNumber(value, E.minorDigits(state.currency));
-        render();
+        evaf(ev).value = state.totalRaw;
+        save();
+        /* Not render(): rebuilding the custom-share inputs here would swallow the
+           click that caused this blur (e.g. tapping into a share field or a button). */
+        renderReceipt();
+        syncCustomLast();
       }
     });
 
