@@ -235,8 +235,21 @@
         var index = Number(input.getAttribute('data-custom'));
         state.customRaw[index] = input.value;
         renderReceipt();
+        syncCustomLast();
       });
     });
+  }
+
+  /** The last person's field is the leftover. Keep it in step with the receipt without
+   *  rebuilding the inputs (a rebuild would drop focus from the field being typed in). */
+  function syncCustomLast() {
+    var box = $('#custom-shares');
+    if (!box || box.hidden || state.mode !== 'custom') return;
+    var last = box.querySelector('input[data-custom="' + (state.people - 1) + '"]');
+    if (!last) return;
+    var list = shares();
+    var amount = list.length ? list[list.length - 1].fiat : NaN;
+    last.value = fmtRaw(amount);
   }
 
   function renderTokenGrid() {
@@ -327,7 +340,7 @@
     var shownRows = amounts.length > 8 ? amounts.slice(0, 6) : amounts;
     var hiddenRows = amounts.length - shownRows.length;
     var rows = shownRows.map(function (row, i) {
-      var showAmount = isFinite(row.shown) && isFinite(row.fiat) && row.fiat >= 0;
+      var showAmount = isFinite(total) && total > 0 && isFinite(row.shown) && isFinite(row.fiat) && row.fiat >= 0;
       return '<li>' +
         '<span class="who">' + escapeHtml(peopleNames()[i]) + '</span>' +
         '<span class="what">' + escapeHtml(showAmount ? E.formatToken(row.shown, row.places) + ' ' + token.symbol : '—') + '</span>' +
@@ -359,8 +372,22 @@
     }
     if (state.mode === 'custom' && isFinite(total) && total > 0) {
       var sum = 0;
-      list.forEach(function (row, i) { if (i < list.length - 1) sum += row.fiat; });
-      if (sum > total + 0.0000001) {
+      var badIdx = -1;
+      var negIdx = -1;
+      var owners = peopleNames();
+      list.forEach(function (row, i) {
+        if (i >= list.length - 1) return;
+        var typed = E.parseAmount(state.customRaw[i]);
+        if (!isFinite(typed)) { if (badIdx < 0) badIdx = i; }
+        else if (typed < 0) { if (negIdx < 0) negIdx = i; }
+        sum += isFinite(typed) && typed > 0 ? typed : 0;
+      });
+      if (badIdx >= 0) {
+        notes.push({ level: 'warn', text: 'One of the shares isn’t a number, so it counts as zero. Type an amount for ' +
+          owners[badIdx] + '.' });
+      } else if (negIdx >= 0) {
+        notes.push({ level: 'bad', text: 'A share can’t be negative. Type 0 or more for each person.' });
+      } else if (sum > total + 0.0000001) {
         notes.push({ level: 'bad', text: 'The shares you typed add up to ' + fiat(sum - total) +
           ' more than the total. Lower one of them before creating payment links.' });
       }
@@ -534,8 +561,10 @@
       var key = row.signature.slice(0, 12);
       var paid = state.paid[key];
       var match = matchShare(row, list2, token);
+      var knownMint = row.mint === 'native' ? D.byId('solana') : D.byMint(row.mint);
+      var rowSym = row.symbol || (knownMint && knownMint.symbol) || E.shortAddress(row.mint, 4, 4);
       return '<div class="payment-row' + (paid ? ' is-paid' : '') + '">' +
-        '<span class="pay-amt">' + escapeHtml(E.formatToken(row.amount, null, 'round')) + ' ' + escapeHtml(row.symbol || E.shortAddress(row.mint, 4, 4)) + '</span>' +
+        '<span class="pay-amt">' + escapeHtml(E.formatToken(row.amount, null, 'round')) + ' ' + escapeHtml(rowSym) + '</span>' +
         '<span class="pay-when">' + escapeHtml(timeAgo(row.blockTime ? new Date(row.blockTime * 1000) : null)) + '</span>' +
         (paid
           ? '<span class="pay-tag">' + escapeHtml(paid) + '</span>'
@@ -555,8 +584,12 @@
 
   function matchShare(row, list, token) {
     var names = peopleNames();
+    // A friend can switch token on their payment page, so match against the token that
+    // actually arrived (when we know its price) rather than only the token on screen.
+    var arrived = row.mint === 'native' ? D.byId('solana') : D.byMint(row.mint);
+    var compareToken = arrived && isFinite(arrived.priceUsd) && arrived.priceUsd > 0 ? arrived : token;
     for (var i = 0; i < list.length; i++) {
-      var expected = amountFor(token, list[i].fiat);
+      var expected = amountFor(compareToken, list[i].fiat);
       if (!isFinite(expected) || expected <= 0) continue;
       if (Math.abs(row.amount - expected) / expected < 0.02) return names[i];
     }
@@ -787,19 +820,25 @@
     var token = payToken();
     var currencyOk = D.fiatPerUsd(pay.currency) != null;
     var currency = currencyOk ? pay.currency : 'USD';
-    var perUsd = D.fiatPerUsd(currency) || 1;
+    var perUsd = currencyOk ? D.fiatPerUsd(currency) : 1;
 
     var displayToken = state.pay.tokenChoiceToken || token;
-    var displayAmount = state.pay.tokenChoiceAmount != null ? state.pay.tokenChoiceAmount : pay.amount;
-    var places = E.displayDecimals(displayAmount);
+    var rawDisplay = state.pay.tokenChoiceAmount != null ? state.pay.tokenChoiceAmount : pay.amount;
+    var places = isFinite(rawDisplay) ? E.displayDecimals(rawDisplay) : 2;
+    // Round up at display precision, the same way the request was created, so the big
+    // number, the token chip and the wallet URI all ask for the identical amount.
+    var displayAmount = isFinite(rawDisplay) ? E.roundTo(rawDisplay, places, 'up') : NaN;
 
     $('#pay-kicker').textContent = pay.label || 'Payment request';
     $('#pay-title').textContent = 'Hi ' + pay.name + ' — your share';
     $('#pay-sub').textContent = 'Split ' + (pay.people || '') + (pay.people ? ' ways · ' : '') +
       (pay.createdAt ? 'created ' + timeAgo(new Date(pay.createdAt)) : 'ready to pay');
 
-    $('#pay-fiat').textContent = isFinite(pay.fiatShare) ? E.formatFiat(pay.fiatShare, currency) : '';
-    $('#pay-token').textContent = E.formatToken(displayAmount, places) + ' ' + displayToken.symbol;
+    $('#pay-fiat').textContent = isFinite(pay.fiatShare)
+      ? (currencyOk ? E.formatFiat(pay.fiatShare, currency)
+        : E.formatNumber(pay.fiatShare, 2) + ' ' + pay.currency)
+      : '';
+    $('#pay-token').textContent = (isFinite(displayAmount) ? E.formatToken(displayAmount, places) : '—') + ' ' + displayToken.symbol;
     $('#pay-rate').textContent = isFinite(displayToken.priceUsd)
       ? '1 ' + displayToken.symbol + ' = ' + fiatIn(displayToken.priceUsd * perUsd, currency) + ' · Data provided by Coingecko'
       : '';
@@ -811,16 +850,19 @@
 
     var choices = D.tokens().filter(function (t) { return isFinite(t.priceUsd) && t.priceUsd > 0; });
     var chosen = displayToken.symbol;
-    $('#pay-tokens').innerHTML = choices.map(function (t) {
-      var value = t.symbol === token.symbol
-        ? pay.amount
-        : E.tokenAmount(pay.fiatShare, perUsd, t.priceUsd);
-      return '<button type="button" class="pay-chip' + (t.symbol === chosen ? ' is-on' : '') + '" data-pay-token="' + escapeHtml(t.id) + '">' +
-        '<img alt="" src="' + escapeHtml(t.imageUrl || '') + '" onerror="this.style.visibility=\'hidden\'" />' +
-        '<span>' + escapeHtml(t.symbol) + '</span>' +
-        '<em>' + escapeHtml(isFinite(value) ? E.formatToken(value, null, 'up') : '—') + '</em>' +
-        '</button>';
-    }).join('');
+    $('#pay-tokens').innerHTML = !currencyOk
+      ? '<p class="hint">This link names a currency this page doesn’t list (' + escapeHtml(pay.currency) +
+        '), so it can be paid in ' + escapeHtml(displayToken.symbol) + ' only.</p>'
+      : choices.map(function (t) {
+        var value = t.symbol === token.symbol
+          ? pay.amount
+          : E.tokenAmount(pay.fiatShare, perUsd, t.priceUsd);
+        return '<button type="button" class="pay-chip' + (t.symbol === chosen ? ' is-on' : '') + '" data-pay-token="' + escapeHtml(t.id) + '">' +
+          '<img alt="" src="' + escapeHtml(t.imageUrl || '') + '" onerror="this.style.visibility=\'hidden\'" />' +
+          '<span>' + escapeHtml(t.symbol) + '</span>' +
+          '<em>' + escapeHtml(isFinite(value) ? E.formatToken(value, null, 'up') : '—') + '</em>' +
+          '</button>';
+      }).join('');
 
     var uri;
     try {
@@ -857,11 +899,11 @@
     }
     $('#pay-fees').innerHTML = rows.join('');
 
-    $('#pay-why').innerHTML = isFinite(pay.fiatShare) && isFinite(displayToken.priceUsd)
+    $('#pay-why').innerHTML = isFinite(pay.fiatShare) && isFinite(displayToken.priceUsd) && currencyOk
       ? escapeHtml(E.formatFiat(pay.fiatShare, currency)) + ' ÷ <b>' +
         escapeHtml(fiatIn(displayToken.priceUsd * perUsd, currency)) + '</b> per ' +
-        escapeHtml(displayToken.symbol) + ' = <b>' + escapeHtml(E.formatToken(displayAmount, places)) + ' ' +
-        escapeHtml(displayToken.symbol) + '</b>. The rate was fixed when the request was created, so the amount will not drift while you decide.'
+        escapeHtml(displayToken.symbol) + ' = <b>' + escapeHtml(isFinite(displayAmount) ? E.formatToken(displayAmount, places) : '—') + ' ' +
+        escapeHtml(displayToken.symbol) + '</b>. The amount was fixed when the request was created, so it will not drift while you decide.'
       : 'The amount was fixed when the request was created.';
     $('#pay-recipient').textContent = E.shortAddress(pay.to, 6, 6);
     $('#pay-stamp').textContent = pay.createdAt ? 'Amount fixed ' + clock(new Date(pay.createdAt)) : '';
@@ -996,6 +1038,7 @@
       state.totalRaw = evaf(ev).value;
       save();
       renderReceipt();
+      syncCustomLast();
     });
     $('#total-input').addEventListener('blur', function (ev) {
       var value = E.parseAmount(evaf(ev).value);
