@@ -289,10 +289,19 @@
     var varied = state.mode === 'custom' && amounts.length > 1 && amounts.some(function (row) {
       return Math.abs(row.fiat - first.fiat) > 1e-9;
     });
+    /* A negative total, or custom shares that add up to more than the total, leave a
+       negative remainder. Never show a negative "each friend sends" — say nothing fits. */
+    var blockedShare = !isFinite(total) || total <= 0 || list.some(function (row) {
+      return !isFinite(row.fiat) || row.fiat < 0;
+    });
     var alt = altTokenFor(token);
     var altAmount = alt ? E.tokenAmount(first.fiat, fiatPerUsd(), alt.priceUsd) : NaN;
     var bigEl = $('#r-each');
-    if (varied) {
+    if (blockedShare) {
+      document.querySelector('.answer-label').textContent = 'Each friend sends';
+      bigEl.textContent = '—';
+      $('#r-each-alt').textContent = '';
+    } else if (varied) {
       var fiatValues = amounts.map(function (row) { return row.fiat; });
       var low = Math.min.apply(null, fiatValues);
       var high = Math.max.apply(null, fiatValues);
@@ -318,9 +327,10 @@
     var shownRows = amounts.length > 8 ? amounts.slice(0, 6) : amounts;
     var hiddenRows = amounts.length - shownRows.length;
     var rows = shownRows.map(function (row, i) {
+      var showAmount = isFinite(row.shown) && isFinite(row.fiat) && row.fiat >= 0;
       return '<li>' +
         '<span class="who">' + escapeHtml(peopleNames()[i]) + '</span>' +
-        '<span class="what">' + escapeHtml(isFinite(row.shown) ? E.formatToken(row.shown, row.places) + ' ' + token.symbol : '—') + '</span>' +
+        '<span class="what">' + escapeHtml(showAmount ? E.formatToken(row.shown, row.places) + ' ' + token.symbol : '—') + '</span>' +
         '</li>';
     }).join('');
     if (hiddenRows > 0) {
@@ -342,13 +352,18 @@
     var notes = [];
     var walletOk = S.isAddress(state.wallet);
 
-    if (!isFinite(total) || total <= 0) {
+    if (!isFinite(total)) {
       notes.push({ level: 'warn', text: 'Type the total on the receipt to see each share.' });
+    } else if (total <= 0) {
+      notes.push({ level: 'warn', text: 'The total on the receipt must be more than zero.' });
     }
-    if (state.mode === 'custom') {
+    if (state.mode === 'custom' && isFinite(total) && total > 0) {
       var sum = 0;
       list.forEach(function (row, i) { if (i < list.length - 1) sum += row.fiat; });
-      if (sum > total) notes.push({ level: 'bad', text: 'The shares you typed add up to more than the total.' });
+      if (sum > total + 0.0000001) {
+        notes.push({ level: 'bad', text: 'The shares you typed add up to ' + fiat(sum - total) +
+          ' more than the total. Lower one of them before creating payment links.' });
+      }
     }
     if (state.walletSource === 'sample') {
       notes.push({ level: 'warn', text: 'The address is a sample. Replace it with your own before you send the links.' });
@@ -377,7 +392,8 @@
       return '<span class="note note-' + note.level + '">' + escapeHtml(note.text) + '</span>';
     }).join('');
 
-    var ready = walletOk && isFinite(total) && total > 0 && token && isFinite(token.priceUsd);
+    var negativeShare = list.some(function (row) { return !isFinite(row.fiat) || row.fiat < 0; });
+    var ready = walletOk && isFinite(total) && total > 0 && token && isFinite(token.priceUsd) && !negativeShare;
     $('#share-btn').disabled = !ready;
     $('#copy-all-btn').disabled = !ready;
     $('#share-btn').textContent = ready ? 'Create payment request' : 'Finish the steps above';
@@ -385,7 +401,8 @@
     var bar = $('#mini-bar');
     var mini = shareAmounts()[0] || { shown: NaN, places: 2 };
     bar.hidden = state.route !== 'create';
-    $('#mini-amount').textContent = isFinite(mini.shown) && token
+    var miniOk = isFinite(mini.shown) && token && isFinite(total) && total > 0 && !negativeShare;
+    $('#mini-amount').textContent = miniOk
       ? E.formatToken(mini.shown, mini.places) + ' ' + token.symbol
       : '—';
     var action = $('#mini-action');
@@ -666,7 +683,7 @@
 
   function openShareSheet() {
     var requests = buildRequests();
-    state.lockedRates = {};
+    state.lockedRates = { at: new Date() };
     D.tokens().forEach(function (t) { state.lockedRates[t.id] = t.priceUsd; });
     var token = tokenOf();
     var list = $('#share-list');
