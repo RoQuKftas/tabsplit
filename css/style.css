@@ -9,10 +9,11 @@
   --card: #fffdfa;
   --ink: #16181d;
   --ink-2: #474d55;
-  --muted: #7d838c;
+  --muted: #626871;
   --line: #e7dfd2;
   --line-strong: #d3c8b6;
   --accent: #7c4dff;
+  --accent-link: #6d3cf0;
   --accent-2: #14e08a;
   --accent-soft: #f0eaff;
   --good: #0b7a54;
@@ -36,6 +37,11 @@
     --ink: #f3f4f5;
     --ink-2: #c6cbd1;
     --muted: #8b929b;
+    --accent: #a58bff;
+    --accent-link: #a58bff;
+    --good: #52d19a;
+    --warn: #e8b25c;
+    --bad: #ff8070;
     --line: #272b30;
     --line-strong: #3a4046;
     --accent-soft: #241a3d;
@@ -730,7 +736,7 @@ textarea { resize: vertical; font-size: 13px; font-family: var(--mono); }
 .pay-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14.5px; color: var(--ink-2); }
 .pay-steps strong { color: var(--ink); font-weight: 600; }
 .pay-help { font-size: 13.5px; color: var(--ink-2); margin: 20px 0 0; }
-.pay-help a { color: var(--accent); }
+.pay-help a { color: var(--accent-link); }
 .pay-disclaimer { font-size: 12px; color: var(--muted); margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 
 /* ---------- footer ---------- */
