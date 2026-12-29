@@ -457,9 +457,9 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .mini-btn, .link-btn {
   font: inherit;
   font-size: 12.5px;
-  color: var(--accent);
+  color: var(--accent-link);
   background: transparent;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-link) 30%, transparent);
   border-radius: 999px;
   padding: 4px 10px;
   cursor: pointer;

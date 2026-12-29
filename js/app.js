@@ -108,6 +108,18 @@
     return out;
   }
 
+  /** People whose share is exactly zero: they owe nothing, so no payment link is made. */
+  function zeroShareNames() {
+    var total = E.parseAmount(state.totalRaw);
+    if (!isFinite(total) || total <= 0) return [];
+    var namesList = peopleNames();
+    var out = [];
+    shareAmounts().forEach(function (row, i) {
+      if (isFinite(row.fiat) && row.fiat === 0) out.push(namesList[i]);
+    });
+    return out;
+  }
+
   /** Prices need more precision than money: ₩77,630, but also ₩0.0023 for a memecoin. */
   function fiatPrice(value) {
     if (!isFinite(value)) return '—';
@@ -340,7 +352,7 @@
     var shownRows = amounts.length > 8 ? amounts.slice(0, 6) : amounts;
     var hiddenRows = amounts.length - shownRows.length;
     var rows = shownRows.map(function (row, i) {
-      var showAmount = isFinite(total) && total > 0 && isFinite(row.shown) && isFinite(row.fiat) && row.fiat >= 0;
+      var showAmount = isFinite(total) && total > 0 && isFinite(row.shown) && isFinite(row.fiat) && row.fiat > 0;
       return '<li>' +
         '<span class="who">' + escapeHtml(peopleNames()[i]) + '</span>' +
         '<span class="what">' + escapeHtml(showAmount ? E.formatToken(row.shown, row.places) + ' ' + token.symbol : '—') + '</span>' +
@@ -390,6 +402,13 @@
       } else if (sum > total + 0.0000001) {
         notes.push({ level: 'bad', text: 'The shares you typed add up to ' + fiat(sum - total) +
           ' more than the total. Lower one of them before creating payment links.' });
+      }
+    }
+    if (isFinite(total) && total > 0) {
+      var zeros = zeroShareNames();
+      if (zeros.length) {
+        notes.push({ level: 'info', text: zeros.join(', ') + (zeros.length > 1 ? ' owe ' : ' owes ') +
+          ' nothing, so no payment link is made for ' + (zeros.length > 1 ? 'them' : zeros[0]) + '.' });
       }
     }
     if (state.walletSource === 'sample') {
@@ -719,6 +738,10 @@
         name: namesList[i], fiat: row.fiat, amount: row.shown, places: row.places,
         url: payUrl(params), params: params
       };
+    }).filter(function (req) {
+      /* A zero share has no amount a wallet can send — a link with a=0 would not even
+         open the pay page — so only people with something to pay get a request. */
+      return isFinite(req.fiat) && req.fiat > 0 && isFinite(req.amount) && req.amount > 0;
     });
   }
 
@@ -773,6 +796,10 @@
         (isFinite(req.amount) ? E.formatToken(req.amount, req.places) + ' ' + token.symbol : '—') + ')');
       lines.push(req.url);
     });
+    var zeros = zeroShareNames();
+    if (zeros.length) {
+      lines.push(zeros.join(', ') + (zeros.length > 1 ? ' owe ' : ' owes ') + 'nothing — no payment needed.');
+    }
     lines.push('');
     lines.push('Tap your link, approve in your wallet — that is the whole payment.');
     return lines.join('\n');
